@@ -3,8 +3,8 @@
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
 **APK:** [PowerPOS-mobile-1.0.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest/download/PowerPOS-mobile-1.0.apk) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.3 (versionCode 10003)
-**SHA-256:** `149F7375959423F01F8212C75EAA5D8EB13C277B6BFF518F6293D94445ED3203`
+**Version:** 1.0.4 (versionCode 10004)
+**SHA-256:** `FAEE5ED41C991961A32F47301684DDA80E7F8777E427182653EC4D17D3030685`
 
 ## Install
 
@@ -22,7 +22,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 
 ## What it does
 
-- **Register** — two-column product grid with photos, category chips, search and barcode entry. Add an item with one tap on its **+** button or a double-tap on its picture.
+- **Register** — two-column product grid with photos, category chips, search and barcode entry. Add an item with one tap on its **+** button or a double-tap on its picture. Supports portrait and landscape; the grid expands to 3 or 4 columns on wider screens.
 - **Price tiers** — tap **Selling at Price 1** to switch between Price 1, 2 and 3.
 - **Cart** — change quantities, remove lines, add a discount, see subtotal, service charge, VAT and total.
 - **Added-item feedback** — the cart summary flashes when an item is added, and the new line blinks when you open the order list.

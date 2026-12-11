@@ -7,6 +7,7 @@ import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -345,6 +346,21 @@ public class MainActivity extends Activity {
         updateCartBar();
     }
 
+    private int gridColumns() {
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        if (widthDp >= 900) return 4;
+        if (widthDp >= 600) return 3;
+        return 2;
+    }
+
+    @Override public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (grid != null) {
+            grid.setNumColumns(gridColumns());
+            grid.requestLayout();
+        }
+    }
+
     private View buildRegister() {
         LinearLayout root = Theme.column(this);
         root.setBackgroundColor(Theme.BG);
@@ -392,14 +408,14 @@ public class MainActivity extends Activity {
 
         FrameLayout gridWrap = new FrameLayout(this);
         grid = new GridView(this);
-        grid.setNumColumns(2);
+        grid.setNumColumns(gridColumns());
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         grid.setHorizontalSpacing(Theme.dp(this, 2));
         grid.setVerticalSpacing(Theme.dp(this, 2));
         grid.setPadding(Theme.dp(this, 8), Theme.dp(this, 2), Theme.dp(this, 8), Theme.dp(this, 8));
         grid.setClipToPadding(false);
         grid.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-        adapter = new ProductAdapter(this, 2, new ProductAdapter.Listener() {
+        adapter = new ProductAdapter(this, gridColumns(), new ProductAdapter.Listener() {
             @Override public void onAdd(Product product) { addProduct(product); }
             @Override public void onOpen(Product product) { addProduct(product); }
         });
