@@ -35,7 +35,7 @@ import java.util.Locale;
 
 class Repo {
     private static final String DB_NAME = "powerpos.db";
-    private static final int DB_VERSION = 3;
+    private static final int DB_VERSION = 4;
     private static final String[] TABLES = {
         "sale_items", "sales", "stock_movements", "pending_bills", "products",
         "categories", "users", "sale_counters", "app_meta", "shops"
@@ -111,6 +111,7 @@ class Repo {
         v.put("receipt_footer", shop.receiptFooter);
         v.put("currency_symbol", shop.currencySymbol);
         v.put("allow_negative_stock", shop.allowNegativeStock ? 1 : 0);
+        v.put("separate_order", shop.separateOrder ? 1 : 0);
         v.put("vat_percent", shop.vatPercent);
         v.put("service_charge_percent", shop.serviceChargePercent);
         v.put("daily_bill_quota", shop.dailyBillQuota);
@@ -574,6 +575,7 @@ class Repo {
 
         double subtotal = 0;
         double itemCount = 0;
+        long orderStartedAt = 0;
         JSONArray items = new JSONArray();
         for (CartLine line : lines) {
             if (line.qty == 0) continue;
@@ -582,11 +584,13 @@ class Repo {
             double price = product.priceForTier(tier);
             subtotal += price * line.qty;
             itemCount += line.qty;
+            long orderedAt = line.orderedAt > 0 ? line.orderedAt : System.currentTimeMillis();
+            if (orderStartedAt == 0 || orderedAt < orderStartedAt) orderStartedAt = orderedAt;
             try {
                 JSONObject item = new JSONObject();
                 item.put("product_id", product.id);
                 item.put("qty", Totals.round3(line.qty));
-                item.put("ordered_at", System.currentTimeMillis());
+                item.put("ordered_at", orderedAt);
                 items.put(item);
             } catch (Exception ignored) { }
         }
@@ -596,11 +600,14 @@ class Repo {
         String shortNote = note == null ? "" : note.trim();
         if (shortNote.length() > 80) shortNote = shortNote.substring(0, 80);
         String now = now();
+        String orderStarted = orderStartedAt > 0
+                ? new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date(orderStartedAt))
+                : now;
 
         ContentValues v = new ContentValues();
         v.put("shop_id", shopId);
         v.put("user_id", userId);
-        v.put("order_started_at", now);
+        v.put("order_started_at", orderStarted);
         v.put("price_tier", tier);
         v.put("discount", appliedDiscount);
         v.put("note", shortNote);
@@ -800,6 +807,7 @@ class Repo {
                 result.lineQtys.add(qty);
                 result.lineTotals.add(lineTotal);
             }
+            compactReceiptLines(result);
             db.setTransactionSuccessful();
 
             result.saleId = saleId;
@@ -877,6 +885,7 @@ class Repo {
             } finally {
                 items.close();
             }
+            compactReceiptLines(r);
             return r;
         } finally {
             c.close();
@@ -1049,6 +1058,42 @@ class Repo {
                 note == null ? "Stock adjustment" : note, now);
     }
 
+    private static void compactReceiptLines(SaleResult result) {
+        List<String> names = new ArrayList<String>();
+        List<String> units = new ArrayList<String>();
+        List<String> barcodes = new ArrayList<String>();
+        List<Double> prices = new ArrayList<Double>();
+        List<Double> quantities = new ArrayList<Double>();
+        List<Double> totals = new ArrayList<Double>();
+        for (int i = 0; i < result.lineNames.size(); i++) {
+            String key = result.lineNames.get(i) + "\u0000" + result.lineUnits.get(i) + "\u0000"
+                    + result.lineBarcodes.get(i) + "\u0000" + result.linePrices.get(i);
+            int found = -1;
+            for (int j = 0; j < names.size(); j++) {
+                String candidate = names.get(j) + "\u0000" + units.get(j) + "\u0000"
+                        + barcodes.get(j) + "\u0000" + prices.get(j);
+                if (candidate.equals(key)) { found = j; break; }
+            }
+            if (found < 0) {
+                names.add(result.lineNames.get(i));
+                units.add(result.lineUnits.get(i));
+                barcodes.add(result.lineBarcodes.get(i));
+                prices.add(result.linePrices.get(i));
+                quantities.add(result.lineQtys.get(i));
+                totals.add(result.lineTotals.get(i));
+            } else {
+                quantities.set(found, Totals.round3(quantities.get(found) + result.lineQtys.get(i)));
+                totals.set(found, Totals.round2(totals.get(found) + result.lineTotals.get(i)));
+            }
+        }
+        result.lineNames.clear(); result.lineNames.addAll(names);
+        result.lineUnits.clear(); result.lineUnits.addAll(units);
+        result.lineBarcodes.clear(); result.lineBarcodes.addAll(barcodes);
+        result.linePrices.clear(); result.linePrices.addAll(prices);
+        result.lineQtys.clear(); result.lineQtys.addAll(quantities);
+        result.lineTotals.clear(); result.lineTotals.addAll(totals);
+    }
+
     private void addMovement(long shopId, long productId, long userId, String type, double change, double after,
                              String reference, String note, String createdAt) {
         ContentValues v = new ContentValues();
@@ -1174,6 +1219,7 @@ class Repo {
         s.receiptFooter = str(c, "receipt_footer");
         s.currencySymbol = str(c, "currency_symbol");
         s.allowNegativeStock = num(c, "allow_negative_stock") != 0;
+        s.separateOrder = num(c, "separate_order") != 0;
         s.vatPercent = num(c, "vat_percent");
         s.serviceChargePercent = num(c, "service_charge_percent");
         s.dailyBillQuota = (int) num(c, "daily_bill_quota");
@@ -1233,6 +1279,7 @@ class Repo {
                 PendingItem item = new PendingItem();
                 item.productId = o.optLong("product_id");
                 item.qty = o.optDouble("qty", 0);
+                item.orderedAt = o.optLong("ordered_at", 0);
                 b.items.add(item);
             }
         } catch (Exception ignored) { }
@@ -1342,7 +1389,7 @@ class Repo {
                 "address TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', " +
                 "receipt_header TEXT NOT NULL DEFAULT '', receipt_footer TEXT NOT NULL DEFAULT '', " +
                 "currency_symbol TEXT NOT NULL DEFAULT '\u0E3F', active INTEGER NOT NULL DEFAULT 1, " +
-                "allow_negative_stock INTEGER NOT NULL DEFAULT 0, vat_percent REAL NOT NULL DEFAULT 0, " +
+                "allow_negative_stock INTEGER NOT NULL DEFAULT 0, separate_order INTEGER NOT NULL DEFAULT 0, vat_percent REAL NOT NULL DEFAULT 0, " +
                 "service_charge_percent REAL NOT NULL DEFAULT 0, daily_bill_quota INTEGER NOT NULL DEFAULT 1000, " +
                 "promptpay_id TEXT NOT NULL DEFAULT '', promptpay_name TEXT NOT NULL DEFAULT '', " +
                 "image_path TEXT NOT NULL DEFAULT '', " +
@@ -1411,6 +1458,9 @@ class Repo {
             }
             if (oldVersion < 3) {
                 db.execSQL("ALTER TABLE shops ADD COLUMN image_path TEXT NOT NULL DEFAULT ''");
+            }
+            if (oldVersion < 4) {
+                db.execSQL("ALTER TABLE shops ADD COLUMN separate_order INTEGER NOT NULL DEFAULT 0");
             }
         }
     }

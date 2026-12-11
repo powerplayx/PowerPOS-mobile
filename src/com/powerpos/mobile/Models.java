@@ -14,6 +14,7 @@ class Shop {
     String receiptFooter = "";
     String currencySymbol = "\u0E3F";
     boolean allowNegativeStock;
+    boolean separateOrder;
     double vatPercent;
     double serviceChargePercent;
     int dailyBillQuota = 1000;
@@ -139,13 +140,25 @@ class ShopReport {
 class CartLine {
     Product product;
     double qty;
-    CartLine(Product product, double qty) { this.product = product; this.qty = qty; }
+    long orderedAt;
+    CartLine(Product product, double qty) {
+        this.product = product;
+        this.qty = qty;
+        this.orderedAt = System.currentTimeMillis();
+    }
     double lineTotal(int tier) { return Totals.round2(product.priceForTier(tier) * qty); }
+}
+
+class OrderGroup {
+    Product product;
+    double qty;
+    final List<Long> orderedAt = new ArrayList<Long>();
 }
 
 class PendingItem {
     long productId;
     double qty;
+    long orderedAt;
 }
 
 class PendingBill {

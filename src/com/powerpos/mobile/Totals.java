@@ -1,5 +1,7 @@
 package com.powerpos.mobile;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
@@ -23,8 +25,7 @@ final class Totals {
         return String.format(Locale.US, "%,.2f", value);
     }
 
-    static String quantity(double value) {
-        if (Math.abs(value - Math.round(value)) < 0.0005) {
+    static String quantity(double value) {        if (Math.abs(value - Math.round(value)) < 0.0005) {
             return String.format(Locale.US, "%,.0f", value);
         }
         String text = String.format(Locale.US, "%,.3f", value);

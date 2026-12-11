@@ -22,7 +22,9 @@ final class PreSaleBillRenderer {
     }
 
     static float measure(Shop shop, List<CartLine> lines, OrderTotals totals) {
-        float height = 218f + lines.size() * 42f + 148f;
+        List<OrderGroup> groups = OrderGroups.group(lines);
+        float height = 218f + groups.size() * 42f + 148f;
+        if (shop != null && shop.separateOrder) height += groups.size() * 13f;
         if (shop != null && shop.imagePath != null && shop.imagePath.length() > 0 && new java.io.File(shop.imagePath).exists()) height += 16f;
         if (needsQr(shop)) height += 220f;
         return height;
@@ -75,18 +77,24 @@ final class PreSaleBillRenderer {
         y = dashed(canvas, paint, left, y, width, muted);
 
         int tier = user == null ? 1 : user.priceTier;
-        for (int i = 0; i < lines.size(); i++) {
-            CartLine line = lines.get(i);
-            double price = line.product.priceForTier(tier);
-            double total = Totals.round2(price * line.qty);
-            text(canvas, fit(line.product.description, bold, 9f, width - 92f), bold, 9f, ink,
+        List<OrderGroup> groups = OrderGroups.group(lines);
+        for (int i = 0; i < groups.size(); i++) {
+            OrderGroup group = groups.get(i);
+            double price = group.product.priceForTier(tier);
+            double total = Totals.round2(price * group.qty);
+            text(canvas, fit(group.product.description, bold, 9f, width - 92f), bold, 9f, ink,
                     left, y, width - 92f, 18, Align.LEFT);
             text(canvas, Totals.money(total, shop.currencySymbol), bold, 9f, ink,
                     left + width - 92f, y, 92f, 18, Align.RIGHT);
             y += 19f;
-            text(canvas, Totals.quantityWithUnit(line.qty, line.product.unit) + " x " + Totals.money(price, shop.currencySymbol),
+            text(canvas, Totals.quantityWithUnit(group.qty, group.product.unit) + " x " + Totals.money(price, shop.currencySymbol),
                     paint, 8f, muted, left, y, width, 15, Align.LEFT);
             y += 22f;
+            String times = shop.separateOrder ? OrderGroups.timesLabel(group) : "";
+            if (times.length() > 0) {
+                text(canvas, "Ordered " + times, paint, 7.5f, muted, left, y, width, 13, Align.LEFT);
+                y += 13f;
+            }
         }
 
         y = dashed(canvas, paint, left, y, width, muted);

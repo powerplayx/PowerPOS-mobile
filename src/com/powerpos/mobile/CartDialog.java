@@ -2,6 +2,8 @@ package com.powerpos.mobile;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
@@ -90,10 +92,45 @@ final class CartDialog {
                     name.setMaxLines(2);
                     TextView detail = Theme.text(activity,
                             Totals.quantityWithUnit(line.qty, line.product.unit) + " x "
-                                    + Totals.money(line.product.priceForTier(user.priceTier), shop.currencySymbol),
+                                    + Totals.money(line.product.priceForTier(user.priceTier), shop.currencySymbol)
+                                    + (shop.separateOrder && line.orderedAt > 0 ? "   ·   " + OrderGroups.timeLabel(line.orderedAt) : ""),
                             9f, Theme.MUTED, false);
                     info.addView(name);
                     info.addView(detail);
+                    if (shop.separateOrder && line.qty > 1) {
+                        TextView split = Theme.text(activity, "Split quantity", 8.5f, Theme.BRAND, true);
+                        split.setPadding(0, Theme.dp(activity, 3), 0, 0);
+                        split.setOnClickListener(new View.OnClickListener() {
+                            @Override public void onClick(View v) {
+                                final EditText amount = Ui.input(activity, "Quantity to split");
+                                amount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                                amount.setText("1");
+                                new AlertDialog.Builder(activity)
+                                        .setTitle("Split quantity")
+                                        .setMessage("Move part of this order line into a new line with its own order time.")
+                                        .setView(amount)
+                                        .setNegativeButton("Cancel", null)
+                                        .setPositiveButton("Split", new DialogInterface.OnClickListener() {
+                                            @Override public void onClick(DialogInterface dialog, int which) {
+                                                double[] parsed = new double[1];
+                                                if (!Totals.parseMoney(amount.getText().toString(), parsed)
+                                                        || parsed[0] <= 0 || parsed[0] >= line.qty) {
+                                                    Ui.toast(activity, "Enter a quantity smaller than this line.");
+                                                    return;
+                                                }
+                                                double moved = Totals.round3(parsed[0]);
+                                                line.qty = Totals.round3(line.qty - moved);
+                                                CartLine separated = new CartLine(line.product, moved);
+                                                separated.orderedAt = System.currentTimeMillis();
+                                                cart.add(index + 1, separated);
+                                                rebuildRef[0].run();
+                                            }
+                                        })
+                                        .show();
+                            }
+                        });
+                        info.addView(split);
+                    }
                     row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
                     TextView minus = Theme.softButton(activity, "-");

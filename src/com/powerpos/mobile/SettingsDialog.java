@@ -82,6 +82,19 @@ final class SettingsDialog {
         logoButtonsLp.topMargin = Theme.dp(activity, 4);
         form.addView(logoButtons, logoButtonsLp);
 
+        CheckBox separate = new CheckBox(activity);
+        separate.setText("Separate Order");
+        separate.setChecked(shop.separateOrder);
+        separate.setTextSize(10f);
+        separate.setTextColor(Theme.INK_SOFT);
+        LinearLayout.LayoutParams separateLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        separateLp.topMargin = Theme.dp(activity, 8);
+        form.addView(separate, separateLp);
+        TextView separateHint = Theme.text(activity,
+                "Each addition stays as its own order line. Pre-sale bills and receipts group the same product and add up the quantity.",
+                8.5f, Theme.MUTED, false);
+        form.addView(separateHint);
+
         CheckBox negative = new CheckBox(activity);
         negative.setText("Allow selling below zero stock");
         negative.setChecked(shop.allowNegativeStock);
@@ -118,6 +131,7 @@ final class SettingsDialog {
                     shop.serviceChargePercent = parse(service, 0);
                     shop.dailyBillQuota = (int) parse(quota, 1000);
                     shop.allowNegativeStock = negative.isChecked();
+                    shop.separateOrder = separate.isChecked();
                     String prompt = promptId.getText().toString().trim();
                     if (prompt.length() > 0 && PromptPay.parse(prompt) == null) {
                         Ui.toast(activity, "Enter a valid PromptPay phone, national ID or e-wallet ID.");

@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.4.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.4 (versionCode 10004)
-**SHA-256:** `FAEE5ED41C991961A32F47301684DDA80E7F8777E427182653EC4D17D3030685`
+**APK:** [PowerPOS-mobile-1.0.5.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.5 (versionCode 10005)
+**SHA-256:** `A443D8DE002578AD00254425D9221CA6716D1F43A7EE0359C7A6C99B0FAC4F97`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.4.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.5.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -27,7 +27,8 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Cart** — change quantities, remove lines, add a discount, see subtotal, service charge, VAT and total.
 - **Added-item feedback** — the cart summary flashes when an item is added, and the new line blinks when you open the order list.
 - **Hold a bill with a short note** — the note is saved with the held bill and appears in Pending bills.
-- **Pending bills** — resume, inspect the note, or delete a held bill. A topbar hourglass shortcut with a count badge opens Pending bills without using the drawer.
+- **Pending bills** — resume, inspect the note, or delete a held bill. A topbar hourglass shortcut with a count badge opens Pending bills without using the drawer. Held bills show the order time and grouped item summary.
+- **Separate Order** — optional shop setting. Each addition stays on its own order line with its own time; cart quantities can be split into another line. Pre-sale bills and receipts group the same product and sum the quantity, while the bill and held-bill summary show the order time.
 - **Checkout** — cash, card, QR/transfer; PromptPay QR; amount received and change; optional receipt note. Cancelling a payment asks for confirmation and keeps the order in the cart.
 - **Product management** — search products, add a manual product, edit price/stock/category, change or remove the product photo, or delete selected products.
 - **Category management** — add, rename and recolour categories; deleting a category moves products to Uncategorised and removes their stored photos.
@@ -37,7 +38,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Receipt** — on-screen 80 mm receipt preview, Android print service, a text copy, and the PromptPay QR at the bottom for QR/transfer sales.
 - **Import photos** — select multiple JPGs or a folder tree. Each subfolder becomes a category.
 - **Sales** — today's revenue/bill/held counts, recent receipts, CSV export.
-- **Shop settings** — name, address, phone, receipt header/footer, VAT %, service charge %, daily quota, currency symbol and negative-stock permission.
+- **Shop settings** — name, address, phone, receipt header/footer, VAT %, service charge %, daily quota, currency symbol, negative-stock permission and Separate Order.
 - **Stock** — checkout decrements product stock and records a stock movement.
 
 ## Photo import format

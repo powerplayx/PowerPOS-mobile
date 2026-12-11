@@ -14,7 +14,7 @@ $versionCode = $versionInfo.Code
 Write-Host "Version $versionName ($versionCode)"
 
 $build = Join-Path $root 'build'
-if (Test-Path $build) { Remove-Item $build -Recurse -Force }
+if (Test-Path $build) { Remove-Item $build -Recurse -Force -ErrorAction Stop }
 New-Item -ItemType Directory -Force -Path (Join-Path $build 'gen'),(Join-Path $build 'classes'),(Join-Path $build 'dex') | Out-Null
 
 $resZip = Join-Path $build 'res.zip'
@@ -35,6 +35,7 @@ Get-ChildItem (Join-Path $build 'gen') -Recurse -Filter 'R.java' | ForEach-Objec
 if ($LASTEXITCODE -ne 0) { throw 'javac failed' }
 
 & (Join-Path $jdk 'bin\jar.exe') cf (Join-Path $build 'classes.jar') -C (Join-Path $build 'classes') .
+if ($LASTEXITCODE -ne 0) { throw 'classes.jar packaging failed' }
 & (Join-Path $buildTools 'd8.bat') --lib $androidJar --min-api 23 --output (Join-Path $build 'dex') (Join-Path $build 'classes.jar') $libs
 if ($LASTEXITCODE -ne 0) { throw 'd8 failed' }
 

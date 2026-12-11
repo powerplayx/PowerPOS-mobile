@@ -551,9 +551,13 @@ public class MainActivity extends Activity {
             return;
         }
         CartLine existing = null;
-        for (CartLine line : cart) if (line.product.id == product.id) { existing = line; break; }
-        if (existing == null) cart.add(new CartLine(product, 1));
-        else existing.qty = Totals.round3(existing.qty + 1);
+        if (current != null && current.separateOrder) {
+            cart.add(new CartLine(product, 1));
+        } else {
+            for (CartLine line : cart) if (line.product.id == product.id) { existing = line; break; }
+            if (existing == null) cart.add(new CartLine(product, 1));
+            else existing.qty = Totals.round3(existing.qty + 1);
+        }
         lastAddedProductId = product.id;
         updateCartBar();
         flashCartBar();
@@ -651,7 +655,18 @@ public class MainActivity extends Activity {
                     cart.clear();
                     for (PendingItem item : taken.items) {
                         Product product = repo.getProduct(item.productId);
-                        if (product != null && item.qty > 0) cart.add(new CartLine(product, item.qty));
+                        if (product != null && item.qty > 0) {
+                            CartLine line = new CartLine(product, item.qty);
+                            if (item.orderedAt > 0) line.orderedAt = item.orderedAt;
+                            if (shop.separateOrder) {
+                                cart.add(line);
+                            } else {
+                                CartLine existing = null;
+                                for (CartLine current : cart) if (current.product.id == product.id) { existing = current; break; }
+                                if (existing == null) cart.add(line);
+                                else existing.qty = Totals.round3(existing.qty + item.qty);
+                            }
+                        }
                     }
                     cartDiscount = taken.discount;
                     updateCartBar();

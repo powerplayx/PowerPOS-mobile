@@ -58,12 +58,21 @@ final class PendingDialog {
                     card.addView(top);
 
                     TextView meta = Theme.text(activity,
-                            Totals.quantity(bill.itemCount) + " items   |   " + bill.createdAt + "   |   "
+                            Totals.quantity(bill.itemCount) + " items   |   "
+                                    + (orderTime(bill).length() == 0 ? bill.createdAt : "Order " + orderTime(bill)) + "   |   "
                                     + (bill.cashierName == null || bill.cashierName.length() == 0 ? "Staff" : bill.cashierName),
                             8.5f, Theme.MUTED, false);
                     LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                     metaLp.topMargin = Theme.dp(activity, 4);
                     card.addView(meta, metaLp);
+                    String items = itemSummary(repo, bill);
+                    if (items.length() > 0) {
+                        TextView itemLines = Theme.text(activity, items, 8.5f, Theme.INK_SOFT, false);
+                        itemLines.setMaxLines(3);
+                        LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                        itemLp.topMargin = Theme.dp(activity, 5);
+                        card.addView(itemLines, itemLp);
+                    }
 
                     LinearLayout actions = Theme.row(activity);
                     LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 38));
@@ -108,5 +117,32 @@ final class PendingDialog {
         refresh.run();
         Ui.closeButton(activity, sheet.body, sheet, "Close");
         sheet.show();
+    }
+
+    private static String orderTime(PendingBill bill) {
+        long earliest = 0;
+        for (PendingItem item : bill.items) {
+            if (item.orderedAt > 0 && (earliest == 0 || item.orderedAt < earliest)) earliest = item.orderedAt;
+        }
+        return OrderGroups.timeLabel(earliest);
+    }
+
+    private static String itemSummary(Repo repo, PendingBill bill) {
+        java.util.LinkedHashMap<Long, Double> quantities = new java.util.LinkedHashMap<Long, Double>();
+        for (PendingItem item : bill.items) {
+            Double current = quantities.get(item.productId);
+            quantities.put(item.productId, (current == null ? 0 : current.doubleValue()) + item.qty);
+        }
+        StringBuilder text = new StringBuilder();
+        int shown = 0;
+        for (java.util.Map.Entry<Long, Double> entry : quantities.entrySet()) {
+            if (shown >= 4) { text.append("  ·  …"); break; }
+            Product product = repo.getProduct(entry.getKey().longValue());
+            if (product == null) continue;
+            if (text.length() > 0) text.append("  ·  ");
+            text.append(Totals.quantity(entry.getValue().doubleValue())).append(" × ").append(product.description);
+            shown++;
+        }
+        return text.toString();
     }
 }
