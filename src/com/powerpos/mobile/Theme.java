@@ -18,40 +18,111 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 final class Theme {
-    static final int BRAND = Color.rgb(255, 90, 42);
-    static final int BRAND_DARK = Color.rgb(241, 74, 24);
-    static final int BRAND_SOFT = Color.rgb(255, 227, 218);
-    static final int BG = Color.rgb(245, 243, 238);
-    static final int NAVY = Color.rgb(16, 26, 37);
-    static final int NAVY_SOFT = Color.rgb(25, 39, 53);
-    static final int SURFACE = Color.WHITE;
-    static final int INK = Color.rgb(20, 28, 38);
-    static final int INK_SOFT = Color.rgb(54, 67, 82);
-    static final int MUTED = Color.rgb(113, 126, 140);
-    static final int MUTED_LIGHT = Color.rgb(151, 161, 173);
-    static final int LINE = Color.rgb(230, 225, 216);
-    static final int LINE_STRONG = Color.rgb(211, 204, 193);
-    static final int GREEN = Color.rgb(18, 133, 111);
-    static final int GREEN_SOFT = Color.rgb(223, 243, 238);
-    static final int AMBER = Color.rgb(185, 120, 8);
-    static final int AMBER_SOFT = Color.rgb(250, 239, 219);
-    static final int BLUE = Color.rgb(45, 98, 183);
+    static int BRAND = Color.rgb(255, 90, 42);
+    static int BRAND_DARK = Color.rgb(241, 74, 24);
+    static int BRAND_SOFT = Color.rgb(255, 227, 218);
+    static int BG = Color.rgb(245, 243, 238);
+    static int NAVY = Color.rgb(16, 26, 37);
+    static int NAVY_SOFT = Color.rgb(25, 39, 53);
+    static int SURFACE = Color.WHITE;
+    static int SURFACE_SOFT = Color.rgb(248, 245, 239);
+    static int INK = Color.rgb(20, 28, 38);
+    static int INK_SOFT = Color.rgb(54, 67, 82);
+    static int MUTED = Color.rgb(113, 126, 140);
+    static int MUTED_LIGHT = Color.rgb(151, 161, 173);
+    static int LINE = Color.rgb(230, 225, 216);
+    static int LINE_STRONG = Color.rgb(211, 204, 193);
+    static int GREEN = Color.rgb(18, 133, 111);
+    static int GREEN_SOFT = Color.rgb(223, 243, 238);
+    static int AMBER = Color.rgb(185, 120, 8);
+    static int AMBER_SOFT = Color.rgb(250, 239, 219);
+    static int BLUE = Color.rgb(45, 98, 183);
 
     private static Typeface regular;
     private static Typeface bold;
+    private static boolean dark;
+    private static boolean modeLoaded;
 
     private Theme() { }
 
     static void init(Context context) {
-        if (regular != null) return;
-        try {
-            regular = Typeface.createFromAsset(context.getAssets(), "Sarabun-Regular.ttf");
-            bold = Typeface.createFromAsset(context.getAssets(), "Sarabun-Bold.ttf");
-        } catch (Exception ex) {
-            regular = Typeface.DEFAULT;
-            bold = Typeface.DEFAULT_BOLD;
+        if (regular == null) {
+            try {
+                regular = Typeface.createFromAsset(context.getAssets(), "Sarabun-Regular.ttf");
+                bold = Typeface.createFromAsset(context.getAssets(), "Sarabun-Bold.ttf");
+            } catch (Exception ex) {
+                regular = Typeface.DEFAULT;
+                bold = Typeface.DEFAULT_BOLD;
+            }
+        }
+        if (!modeLoaded) {
+            modeLoaded = true;
+            boolean mode;
+            try {
+                mode = context.getSharedPreferences("powerpos", Context.MODE_PRIVATE).getBoolean("dark_theme",
+                        (context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                                == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+            } catch (Exception ex) {
+                mode = false;
+            }
+            apply(mode);
         }
     }
+
+    static void apply(boolean darkMode) {
+        dark = darkMode;
+        if (darkMode) {
+            BG = Color.rgb(13, 19, 27);
+            SURFACE = Color.rgb(24, 33, 44);
+            SURFACE_SOFT = Color.rgb(31, 43, 56);
+            INK = Color.rgb(242, 246, 250);
+            INK_SOFT = Color.rgb(195, 205, 216);
+            MUTED = Color.rgb(139, 152, 168);
+            MUTED_LIGHT = Color.rgb(111, 125, 141);
+            LINE = Color.rgb(42, 55, 70);
+            LINE_STRONG = Color.rgb(58, 74, 94);
+            BRAND = Color.rgb(255, 106, 61);
+            BRAND_DARK = Color.rgb(255, 137, 102);
+            BRAND_SOFT = Color.rgb(43, 26, 21);
+            GREEN = Color.rgb(55, 199, 164);
+            GREEN_SOFT = Color.rgb(22, 50, 41);
+            AMBER = Color.rgb(241, 183, 94);
+            AMBER_SOFT = Color.rgb(52, 42, 23);
+            BLUE = Color.rgb(107, 166, 255);
+            NAVY = Color.rgb(12, 20, 29);
+            NAVY_SOFT = Color.rgb(22, 36, 49);
+        } else {
+            BG = Color.rgb(245, 243, 238);
+            SURFACE = Color.WHITE;
+            SURFACE_SOFT = Color.rgb(248, 245, 239);
+            INK = Color.rgb(20, 28, 38);
+            INK_SOFT = Color.rgb(54, 67, 82);
+            MUTED = Color.rgb(113, 126, 140);
+            MUTED_LIGHT = Color.rgb(151, 161, 173);
+            LINE = Color.rgb(230, 225, 216);
+            LINE_STRONG = Color.rgb(211, 204, 193);
+            BRAND = Color.rgb(255, 90, 42);
+            BRAND_DARK = Color.rgb(241, 74, 24);
+            BRAND_SOFT = Color.rgb(255, 227, 218);
+            GREEN = Color.rgb(18, 133, 111);
+            GREEN_SOFT = Color.rgb(223, 243, 238);
+            AMBER = Color.rgb(185, 120, 8);
+            AMBER_SOFT = Color.rgb(250, 239, 219);
+            BLUE = Color.rgb(45, 98, 183);
+            NAVY = Color.rgb(16, 26, 37);
+            NAVY_SOFT = Color.rgb(25, 39, 53);
+        }
+    }
+
+    static void setDark(Context context, boolean darkMode) {
+        apply(darkMode);
+        try {
+            context.getSharedPreferences("powerpos", Context.MODE_PRIVATE)
+                    .edit().putBoolean("dark_theme", darkMode).apply();
+        } catch (Exception ignored) { }
+    }
+
+    static boolean isDark() { return dark; }
 
     static Typeface regular() { return regular == null ? Typeface.DEFAULT : regular; }
     static Typeface bold() { return bold == null ? Typeface.DEFAULT_BOLD : bold; }
@@ -143,7 +214,7 @@ final class Theme {
         TextView button = text(context, text, 11f, INK, true);
         button.setGravity(Gravity.CENTER);
         GradientDrawable content = border(SURFACE, LINE_STRONG, 12, context);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(Color.rgb(245, 238, 231)), content, null));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(SURFACE_SOFT), content, null));
         button.setPadding(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
         button.setMinHeight(dp(context, 46));
         return button;
@@ -152,7 +223,7 @@ final class Theme {
     static TextView softButton(Context context, String text) {
         TextView button = text(context, text, 10f, INK, true);
         button.setGravity(Gravity.CENTER);
-        button.setBackground(ripple(Color.rgb(248, 245, 239), Color.rgb(236, 230, 221), 10, context));
+        button.setBackground(ripple(SURFACE_SOFT, LINE, 10, context));
         button.setPadding(dp(context, 12), dp(context, 9), dp(context, 12), dp(context, 9));
         return button;
     }
@@ -162,7 +233,7 @@ final class Theme {
         chip.setGravity(Gravity.CENTER);
         chip.setSingleLine(true);
         chip.setPadding(dp(context, 14), dp(context, 9), dp(context, 14), dp(context, 9));
-        chip.setBackground(active ? background(BRAND, 20, context) : border(Color.rgb(250, 247, 241), LINE, 20, context));
+        chip.setBackground(active ? background(BRAND, 20, context) : border(SURFACE, LINE, 20, context));
         return chip;
     }
 

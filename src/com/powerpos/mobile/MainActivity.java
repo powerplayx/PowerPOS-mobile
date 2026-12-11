@@ -86,6 +86,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Theme.init(this);
+        applySystemBars();
         showLoading();
         showCrashReportIfAny();
         new Thread(new Runnable() {
@@ -114,6 +115,33 @@ public class MainActivity extends Activity {
     }
 
     // --------------------------------------------------------------- loading ---
+
+    private void applySystemBars() {
+        try {
+            getWindow().setStatusBarColor(Theme.BG);
+            int flags = getWindow().getDecorView().getSystemUiVisibility();
+            if (Theme.isDark()) {
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            } else {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                if (Theme.isDark()) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                else flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            getWindow().getDecorView().setSystemUiVisibility(flags);
+        } catch (Exception ignored) { }
+    }
+
+    private void toggleTheme() {
+        boolean next = !Theme.isDark();
+        Theme.setDark(this, next);
+        if (drawer != null) closeDrawer();
+        registerView = null;
+        applySystemBars();
+        if (user == null) showLogin();
+        else showMain();
+    }
 
     private void showCrashReportIfAny() {
         final String report = CrashLogger.readLast(this);
@@ -195,9 +223,11 @@ public class MainActivity extends Activity {
     // ----------------------------------------------------------------- login ---
 
     private void showLogin() {
+        final boolean dark = Theme.isDark();
         FrameLayout root = new FrameLayout(this);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] { Color.rgb(13, 24, 35), Theme.NAVY, Color.rgb(22, 38, 51) });
+                dark ? new int[] { Color.rgb(13, 24, 35), Theme.NAVY, Color.rgb(22, 38, 51) }
+                     : new int[] { Color.rgb(245, 243, 238), Color.rgb(236, 232, 224), Color.rgb(250, 247, 241) });
         root.setBackground(bg);
 
         LinearLayout body = Theme.column(this);
@@ -206,12 +236,12 @@ public class MainActivity extends Activity {
 
         Theme.LogoView logo = new Theme.LogoView(this);
         body.addView(logo, new LinearLayout.LayoutParams(Theme.dp(this, 62), Theme.dp(this, 62)));
-        TextView title = Theme.text(this, "PowerPOS", 24f, Color.WHITE, true);
+        TextView title = Theme.text(this, "PowerPOS", 24f, dark ? Color.WHITE : Theme.INK, true);
         title.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleLp.topMargin = Theme.dp(this, 14);
         body.addView(title, titleLp);
-        TextView sub = Theme.text(this, "Offline point of sale for your shop", 10f, Color.rgb(171, 189, 203), false);
+        TextView sub = Theme.text(this, "Offline point of sale for your shop", 10f, dark ? Color.rgb(171, 189, 203) : Theme.MUTED, false);
         sub.setGravity(Gravity.CENTER);
         body.addView(sub);
 
@@ -272,19 +302,27 @@ public class MainActivity extends Activity {
         password.setImeOptions(EditorInfo.IME_ACTION_DONE);
 
         TextView demo = Theme.text(this, "Demo accounts: admin / admin123   |   manager / manager123   |   cashier / cashier123",
-                8.5f, Color.rgb(183, 196, 207), false);
+                8.5f, dark ? Color.rgb(183, 196, 207) : Theme.MUTED, false);
         demo.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams demoLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         demoLp.topMargin = Theme.dp(this, 18);
         body.addView(demo, demoLp);
-        TextView offline = Theme.text(this, "SQLite   |   works without internet", 8.5f, Color.rgb(130, 151, 166), false);
+        TextView offline = Theme.text(this, "SQLite   |   works without internet", 8.5f, dark ? Color.rgb(130, 151, 166) : Theme.MUTED_LIGHT, false);
         offline.setGravity(Gravity.CENTER);
         body.addView(offline);
-        TextView version = Theme.text(this, "Version " + currentVersionName(), 8.5f, Color.rgb(130, 151, 166), false);
+        TextView version = Theme.text(this, "Version " + currentVersionName(), 8.5f, dark ? Color.rgb(130, 151, 166) : Theme.MUTED_LIGHT, false);
         version.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams versionLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         versionLp.topMargin = Theme.dp(this, 4);
         body.addView(version, versionLp);
+        TextView themeToggle = Theme.text(this, dark ? "Use light theme" : "Use dark theme", 9f, Theme.BRAND, true);
+        themeToggle.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams themeLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        themeLp.topMargin = Theme.dp(this, 12);
+        themeToggle.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { toggleTheme(); }
+        });
+        body.addView(themeToggle, themeLp);
 
         FrameLayout.LayoutParams bodyLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bodyLp.gravity = Gravity.CENTER;
@@ -942,6 +980,9 @@ public class MainActivity extends Activity {
         });
         addNav(panel, "P", "Pending bills", false, stats.pendingCount, new Runnable() {
             @Override public void run() { closeDrawer(); openPending(); }
+        });
+        addNav(panel, Theme.isDark() ? "\u2600" : "\u263E", Theme.isDark() ? "Light theme" : "Dark theme", false, -1, new Runnable() {
+            @Override public void run() { toggleTheme(); }
         });
         addNav(panel, "\u2699", "Shop settings", false, -1, new Runnable() {
             @Override public void run() { closeDrawer(); openSettings(); }
