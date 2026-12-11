@@ -1,0 +1,7 @@
+﻿toolchain/
+build/
+*.apk
+*.apk.idsig
+*-source.zip
+powerpos.keystore
+.DS_Store

@@ -1,0 +1,130 @@
+# PowerPOS mobile
+
+A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
+
+**APK:** `PowerPOS-mobile-1.0.apk` — Android 6.0+ (API 23), targets Android 14 (API 34).
+**SHA-256:** `149F7375959423F01F8212C75EAA5D8EB13C277B6BFF518F6293D94445ED3203`
+
+## Install
+
+1. Copy `PowerPOS-mobile-1.0.apk` to the phone.
+2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
+3. Launch **PowerPOS mobile** and sign in with a demo account:
+
+| Username | Password | Role |
+|---|---|---|
+| `admin` | `admin123` | Administrator |
+| `manager` | `manager123` | Manager |
+| `cashier` | `cashier123` | Cashier |
+
+The first launch creates the local SQLite database and seeds the demo menu (28 dishes/Drinks across 7 categories) from the packaged sample photos. No internet connection is needed after installation.
+
+## What it does
+
+- **Register** — two-column product grid with photos, category chips, search and barcode entry. Add an item with one tap on its **+** button or a double-tap on its picture.
+- **Price tiers** — tap **Selling at Price 1** to switch between Price 1, 2 and 3.
+- **Cart** — change quantities, remove lines, add a discount, see subtotal, service charge, VAT and total.
+- **Added-item feedback** — the cart summary flashes when an item is added, and the new line blinks when you open the order list.
+- **Hold a bill with a short note** — the note is saved with the held bill and appears in Pending bills.
+- **Pending bills** — resume, inspect the note, or delete a held bill. A topbar hourglass shortcut with a count badge opens Pending bills without using the drawer.
+- **Checkout** — cash, card, QR/transfer; PromptPay QR; amount received and change; optional receipt note. Cancelling a payment asks for confirmation and keeps the order in the cart.
+- **Product management** — search products, add a manual product, edit price/stock/category, change or remove the product photo, or delete selected products.
+- **Category management** — add, rename and recolour categories; deleting a category moves products to Uncategorised and removes their stored photos.
+- **Reports** — daily/7-day/30-day/month summary with revenue, bills, items, average bill, payment mix, top products, daily totals and low stock.
+- **Customer pre-bill** — print the current order before payment from the order list or the top of Take payment; includes the uploaded shop logo, totals and PromptPay QR.
+- **Shop image / logo** — choose a PNG/JPG from Shop settings; the preview updates immediately and the image replaces the default mark on receipts and pre-bills.
+- **Receipt** — on-screen 80 mm receipt preview, Android print service, a text copy, and the PromptPay QR at the bottom for QR/transfer sales.
+- **Import photos** — select multiple JPGs or a folder tree. Each subfolder becomes a category.
+- **Sales** — today's revenue/bill/held counts, recent receipts, CSV export.
+- **Shop settings** — name, address, phone, receipt header/footer, VAT %, service charge %, daily quota, currency symbol and negative-stock permission.
+- **Stock** — checkout decrements product stock and records a stock movement.
+
+## Photo import format
+
+```
+barcode_description_qty_[unit_]price1_price2_price3.jpg
+```
+
+Examples:
+
+```
+885100100009_Thai Iced Tea_42_glass_45.00_50.00_55.00.jpg
+0029_29 Basil Chicken_12_139_0_0.jpg
+```
+
+- The underscore `_` is the separator.
+- The description must not contain `_`; use spaces instead.
+- 6 fields = no unit; 7 fields = include a unit (`glass`, `plate`, `piece`, …).
+- Only `.jpg` / `.jpeg` are accepted.
+- In a folder import, the first subfolder name becomes the category, e.g. `Drinks/…jpg` → **Drinks**.
+- Existing barcode + description is updated; a new one is created.
+- “Set stock qty from the filename” controls whether the quantity in the filename overwrites current stock.
+
+## Data
+
+The database and imported images live in the app's private storage:
+
+```
+/data/data/com.powerpos.mobile/databases/powerpos.db
+/data/data/com.powerpos.mobile/files/products/
+```
+
+Android backup may include them if device backup is enabled. Uninstalling the app removes its private data.
+
+## Build from source
+
+The project is plain Java and framework widgets — no AndroidX, Gradle plugin, or third-party runtime libraries. The APK was built with JDK 17 and Android SDK 34. In this workspace they live under `toolchain/` (`toolchain/jdk17` and `toolchain/android-sdk`); if you copy the source elsewhere, install those under the same paths or update the paths at the top of `build-apk.ps1`.
+
+```powershell
+cd PowerPOS-Mobile
+powershell -ExecutionPolicy Bypass -File build-apk.ps1
+```
+
+The script:
+
+1. compiles resources with `aapt2`,
+2. compiles the Java sources with `javac`,
+3. dexes with `d8`,
+4. packages `classes.dex`, assets and resources,
+5. aligns and signs the APK with `powerpos.keystore`.
+
+Output: `PowerPOS-mobile-1.0.apk`.
+
+If you open the project in Android Studio, point it at the same SDK and use `src` as the source set (there is no Gradle module in this package).
+
+## Source layout
+
+```
+AndroidManifest.xml
+res/values/…                 theme and app name
+res/drawable/ic_launcher.png
+assets/Sarabun-*.ttf         UI font
+assets/seed.zip              UTF-8 demo menu (28 JPGs)
+src/com/powerpos/mobile/
+  MainActivity.java          login, register, drawer, pickers
+  Repo.java                  SQLite schema, seed, hold, checkout, import
+  Models.java                shop/user/category/product/cart/sale models
+  ImageParser.java           the PHP-compatible filename parser
+  Totals.java                money, quantity, discount/VAT totals
+  Theme.java                 colours, fonts, rounded drawables
+  ProductAdapter.java        product grid and image loading
+  CartDialog.java            cart, quantities, discount, hold/charge
+  HoldDialog.java            short-note hold dialog
+  PendingDialog.java         resume/delete held bills
+  CheckoutDialog.java        payment and change
+  ReceiptDialog.java         receipt preview, PDF print, text copy
+  SalesDialog.java           day stats, recent sales, CSV
+  ImportDialog.java          multi-file and folder import
+  SettingsDialog.java        shop settings
+  TreeUtil.java              SAF folder traversal
+tests/MobileSelfTest.java    parser, demo ZIP and totals checks
+build-apk.ps1                reproducible APK build
+powerpos.keystore            debug signing key for updates
+```
+
+## Notes / limits
+
+- One local shop per installation; there is no server sync, email receipt, shop administration, or multi-device shared database.
+- Printing uses Android's print framework. On an 80 mm thermal printer, select the 80 mm paper size in the Android print dialog; direct ESC/POS/Bluetooth printing is not included.
+- Photos are imported from the system document picker; camera capture is not included.
+- The APK is signed with the included debug keystore. For Play Store distribution, replace it with your release keystore.

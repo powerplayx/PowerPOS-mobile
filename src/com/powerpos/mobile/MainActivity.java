@@ -1,0 +1,910 @@
+package com.powerpos.mobile;
+
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.GridView;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+public class MainActivity extends Activity {
+    private static final int REQ_IMAGES = 41;
+    private static final int REQ_FOLDER = 42;
+    private static final int REQ_LOGO = 43;
+    private static final int REQ_PRODUCT_IMAGE = 44;
+    private static final String PREFS = "powerpos";
+
+    interface LogoConsumer { void accept(Uri uri); }
+    private LogoConsumer pendingLogo;
+
+    interface ProductImageConsumer { void accept(Uri uri); }
+    private ProductImageConsumer pendingProductImage;
+
+    private Repo repo;
+    private Shop shop;
+    private User user;
+    private FrameLayout screenRoot;
+    private FrameLayout content;
+    private TextView topEyebrow;
+    private TextView topTitle;
+    private TextView topStats;
+    private TextView topPendingBadge;
+    private LinearLayout chipsRow;
+    private GridView grid;
+    private ProductAdapter adapter;
+    private EditText search;
+    private TextView cartItems;
+    private TextView cartTotal;
+    private LinearLayout cartBar;
+    private TextView tierButton;
+    private long lastAddedProductId;
+    private View registerView;
+    private View drawer;
+    private ImportDialog activeImport;
+
+    private final List<Product> products = new ArrayList<Product>();
+    private final List<Category> categories = new ArrayList<Category>();
+    private final List<CartLine> cart = new ArrayList<CartLine>();
+    private long categoryFilter = 0;
+    private String query = "";
+    private double cartDiscount = 0;
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Theme.init(this);
+        showLoading();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    repo = new Repo(MainActivity.this);
+                    repo.initialize();
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            shop = repo.getShop();
+                            SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+                            long userId = prefs.getLong("user_id", 0);
+                            if (userId > 0) user = repo.getUser(userId);
+                            if (user == null) showLogin(); else showMain();
+                        }
+                    });
+                } catch (final Exception ex) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            showFatal(ex.getMessage());
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    // --------------------------------------------------------------- loading ---
+
+    private void showLoading() {
+        LinearLayout root = Theme.column(this);
+        root.setGravity(Gravity.CENTER);
+        root.setBackgroundColor(Theme.NAVY);
+        Theme.LogoView logo = new Theme.LogoView(this);
+        root.addView(logo, new LinearLayout.LayoutParams(Theme.dp(this, 68), Theme.dp(this, 68)));
+        TextView title = Theme.text(this, "PowerPOS mobile", 22f, Color.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleLp.topMargin = Theme.dp(this, 18);
+        root.addView(title, titleLp);
+        TextView sub = Theme.text(this, "Preparing your offline shop...", 11f, Color.rgb(170, 187, 202), false);
+        sub.setGravity(Gravity.CENTER);
+        root.addView(sub);
+        setContentView(root);
+    }
+
+    private void showFatal(String message) {
+        LinearLayout root = Theme.column(this);
+        root.setGravity(Gravity.CENTER);
+        root.setBackgroundColor(Theme.NAVY);
+        themeLogo(root, 64);
+        TextView title = Theme.text(this, "PowerPOS mobile could not start", 16f, Color.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleLp.topMargin = Theme.dp(this, 18);
+        root.addView(title, titleLp);
+        TextView error = Theme.text(this, message == null ? "Unknown error" : message, 11f, Color.rgb(255, 181, 160), false);
+        error.setGravity(Gravity.CENTER);
+        error.setPadding(Theme.dp(this, 24), Theme.dp(this, 8), Theme.dp(this, 24), 0);
+        root.addView(error);
+        setContentView(root);
+    }
+
+    private void themeLogo(LinearLayout root, int size) {
+        Theme.LogoView logo = new Theme.LogoView(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Theme.dp(this, size), Theme.dp(this, size));
+        lp.gravity = Gravity.CENTER;
+        root.addView(logo, lp);
+    }
+
+    // ----------------------------------------------------------------- login ---
+
+    private void showLogin() {
+        FrameLayout root = new FrameLayout(this);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] { Color.rgb(13, 24, 35), Theme.NAVY, Color.rgb(22, 38, 51) });
+        root.setBackground(bg);
+
+        LinearLayout body = Theme.column(this);
+        body.setPadding(Theme.dp(this, 22), Theme.dp(this, 34), Theme.dp(this, 22), Theme.dp(this, 26));
+        body.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        Theme.LogoView logo = new Theme.LogoView(this);
+        body.addView(logo, new LinearLayout.LayoutParams(Theme.dp(this, 62), Theme.dp(this, 62)));
+        TextView title = Theme.text(this, "PowerPOS", 24f, Color.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleLp.topMargin = Theme.dp(this, 14);
+        body.addView(title, titleLp);
+        TextView sub = Theme.text(this, "Offline point of sale for your shop", 10f, Color.rgb(171, 189, 203), false);
+        sub.setGravity(Gravity.CENTER);
+        body.addView(sub);
+
+        LinearLayout card = Theme.column(this);
+        card.setBackground(Theme.background(Theme.SURFACE, 20, this));
+        card.setPadding(Theme.dp(this, 20), Theme.dp(this, 18), Theme.dp(this, 20), Theme.dp(this, 20));
+        card.setElevation(Theme.dp(this, 5));
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.topMargin = Theme.dp(this, 30);
+        body.addView(card, cardLp);
+
+        TextView welcome = Theme.text(this, "Welcome back", 18f, Theme.INK, true);
+        card.addView(welcome);
+        TextView hint = Theme.text(this, "Sign in to open the register.", 10f, Theme.MUTED, false);
+        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hintLp.topMargin = Theme.dp(this, 2);
+        card.addView(hint, hintLp);
+
+        TextView userLabel = Ui.label(this, "Username");
+        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        labelLp.topMargin = Theme.dp(this, 16);
+        card.addView(userLabel, labelLp);
+        final EditText username = Ui.input(this, "admin");
+        card.addView(username, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(this, 48)));
+
+        TextView passLabel = Ui.label(this, "Password");
+        LinearLayout.LayoutParams passLabelLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        passLabelLp.topMargin = Theme.dp(this, 10);
+        card.addView(passLabel, passLabelLp);
+        final EditText password = Ui.input(this, "********");
+        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        card.addView(password, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(this, 48)));
+
+        final TextView error = Theme.text(this, "", 9.5f, Theme.BRAND, true);
+        error.setVisibility(View.GONE);
+        LinearLayout.LayoutParams errorLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        errorLp.topMargin = Theme.dp(this, 8);
+        card.addView(error, errorLp);
+
+        TextView signIn = Theme.primaryButton(this, "Sign in");
+        LinearLayout.LayoutParams signLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(this, 50));
+        signLp.topMargin = Theme.dp(this, 12);
+        card.addView(signIn, signLp);
+        signIn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                signIn(username.getText().toString(), password.getText().toString(), error);
+            }
+        });
+        password.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_DONE) {
+                    signIn(username.getText().toString(), password.getText().toString(), error);
+                    return true;
+                }
+                return false;
+            }
+        });
+        password.setImeOptions(EditorInfo.IME_ACTION_DONE);
+
+        TextView demo = Theme.text(this, "Demo accounts: admin / admin123   |   manager / manager123   |   cashier / cashier123",
+                8.5f, Color.rgb(183, 196, 207), false);
+        demo.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams demoLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        demoLp.topMargin = Theme.dp(this, 18);
+        body.addView(demo, demoLp);
+        TextView offline = Theme.text(this, "SQLite   |   works without internet", 8.5f, Color.rgb(130, 151, 166), false);
+        offline.setGravity(Gravity.CENTER);
+        body.addView(offline);
+
+        FrameLayout.LayoutParams bodyLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bodyLp.gravity = Gravity.CENTER;
+        root.addView(body, bodyLp);
+        setContentView(root);
+    }
+
+    private void signIn(String name, String pass, TextView error) {
+        if (name.trim().length() == 0) {
+            error.setText("Enter your username.");
+            error.setVisibility(View.VISIBLE);
+            return;
+        }
+        User found = repo.authenticate(name, pass);
+        if (found == null) {
+            error.setText("Wrong username or password.");
+            error.setVisibility(View.VISIBLE);
+            return;
+        }
+        user = found;
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong("user_id", user.id).apply();
+        showMain();
+    }
+
+    // ------------------------------------------------------------------ main ---
+
+    private void showMain() {
+        if (shop == null) shop = repo.getShop();
+        screenRoot = new FrameLayout(this);
+        LinearLayout root = Theme.column(this);
+        root.setBackgroundColor(Theme.BG);
+
+        LinearLayout bar = Theme.row(this);
+        bar.setBackgroundColor(Theme.SURFACE);
+        bar.setElevation(Theme.dp(this, 3));
+        bar.setPadding(Theme.dp(this, 12), Theme.dp(this, 8), Theme.dp(this, 12), Theme.dp(this, 8));
+        TextView menu = Theme.text(this, "\u2261", 24f, Theme.INK, false);
+        menu.setGravity(Gravity.CENTER);
+        menu.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openDrawer(); }
+        });
+        bar.addView(menu, new LinearLayout.LayoutParams(Theme.dp(this, 42), Theme.dp(this, 46)));
+
+        LinearLayout titles = Theme.column(this);
+        topEyebrow = Theme.text(this, "", 8f, Theme.MUTED, true);
+        topEyebrow.setAllCaps(true);
+        topTitle = Theme.text(this, "Point of Sale", 18f, Theme.INK, true);
+        titles.addView(topEyebrow);
+        titles.addView(topTitle);
+        bar.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        topStats = Theme.text(this, "", 9f, Theme.BRAND, true);
+        topStats.setGravity(Gravity.RIGHT);
+        topStats.setMaxLines(2);
+        topStats.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openSales(); }
+        });
+
+        FrameLayout pendingWrap = new FrameLayout(this);
+        pendingWrap.setContentDescription("Pending bills");
+        pendingWrap.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openPending(); }
+        });
+        TextView pendingIcon = Theme.text(this, "\u23F3", 16f, Theme.BRAND, true);
+        pendingIcon.setGravity(Gravity.CENTER);
+        pendingIcon.setBackground(Theme.background(Theme.BRAND_SOFT, 10, this));
+        pendingWrap.addView(pendingIcon, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        topPendingBadge = Theme.text(this, "", 8f, Color.WHITE, true);
+        topPendingBadge.setGravity(Gravity.CENTER);
+        topPendingBadge.setBackground(Theme.background(Theme.BRAND, 9, this));
+        topPendingBadge.setVisibility(View.GONE);
+        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(Theme.dp(this, 18), Theme.dp(this, 18), Gravity.TOP | Gravity.RIGHT);
+        badgeLp.setMargins(0, 0, 1, 0);
+        pendingWrap.addView(topPendingBadge, badgeLp);
+        LinearLayout.LayoutParams pendingLp = new LinearLayout.LayoutParams(Theme.dp(this, 42), Theme.dp(this, 42));
+        pendingLp.rightMargin = Theme.dp(this, 6);
+        bar.addView(pendingWrap, pendingLp);
+        bar.addView(topStats, new LinearLayout.LayoutParams(Theme.dp(this, 112), ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(bar);
+
+        content = new FrameLayout(this);
+        root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        screenRoot.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(screenRoot);
+        showRegister();
+        refreshAll();
+    }
+
+    private void refreshTop() {
+        if (repo == null || shop == null) return;
+        topEyebrow.setText(shop.name.toUpperCase(Locale.US));
+        DayStats stats = repo.getDayStats(shop.id);
+        topStats.setText(Totals.money(stats.revenue, shop.currencySymbol) + "\n" + stats.bills + " bills");
+        if (topPendingBadge != null) {
+            if (stats.pendingCount > 0) {
+                topPendingBadge.setText(stats.pendingCount > 99 ? "99+" : String.valueOf(stats.pendingCount));
+                topPendingBadge.setVisibility(View.VISIBLE);
+            } else {
+                topPendingBadge.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private void showRegister() {
+        if (content == null) return;
+        content.removeAllViews();
+        if (registerView == null) registerView = buildRegister();
+        content.addView(registerView);
+        applyFilter();
+        updateCartBar();
+    }
+
+    private View buildRegister() {
+        LinearLayout root = Theme.column(this);
+        root.setBackgroundColor(Theme.BG);
+
+        search = Ui.input(this, "Search or scan a barcode...");
+        search.setTextSize(12f);
+        search.setSingleLine(true);
+        search.setBackground(Theme.background(Theme.SURFACE, 12, this));
+        search.setPadding(Theme.dp(this, 14), Theme.dp(this, 10), Theme.dp(this, 14), Theme.dp(this, 10));
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(this, 48));
+        searchLp.setMargins(Theme.dp(this, 12), Theme.dp(this, 10), Theme.dp(this, 12), Theme.dp(this, 4));
+        root.addView(search, searchLp);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable s) {
+                query = s.toString().trim().toLowerCase(Locale.US);
+                applyFilter();
+            }
+        });
+        search.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                    addByBarcode(v.getText().toString());
+                    return true;
+                }
+                return false;
+            }
+        });
+
+        LinearLayout priceRow = Theme.row(this);
+        priceRow.setPadding(Theme.dp(this, 12), 0, Theme.dp(this, 12), 0);
+        tierButton = Theme.softButton(this, "Selling at Price " + (user == null ? 1 : user.priceTier));
+        tierButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { chooseTier(); }
+        });
+        priceRow.addView(tierButton, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Theme.dp(this, 32)));
+        root.addView(priceRow);
+        HorizontalScrollView chipScroll = new HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        chipsRow = Theme.row(this);
+        chipsRow.setPadding(Theme.dp(this, 12), Theme.dp(this, 2), Theme.dp(this, 12), Theme.dp(this, 4));
+        chipScroll.addView(chipsRow);
+        root.addView(chipScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(this, 42)));
+
+        FrameLayout gridWrap = new FrameLayout(this);
+        grid = new GridView(this);
+        grid.setNumColumns(2);
+        grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grid.setHorizontalSpacing(Theme.dp(this, 2));
+        grid.setVerticalSpacing(Theme.dp(this, 2));
+        grid.setPadding(Theme.dp(this, 8), Theme.dp(this, 2), Theme.dp(this, 8), Theme.dp(this, 8));
+        grid.setClipToPadding(false);
+        grid.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        adapter = new ProductAdapter(this, 2, new ProductAdapter.Listener() {
+            @Override public void onAdd(Product product) { addProduct(product); }
+            @Override public void onOpen(Product product) { addProduct(product); }
+        });
+        adapter.setTier(user == null ? 1 : user.priceTier);
+        grid.setAdapter(adapter);
+        grid.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
+            @Override public void onItemClick(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (position >= 0 && position < adapter.getCount()) addProduct((Product) adapter.getItem(position));
+            }
+        });
+        TextView empty = Theme.text(this, "No products match this filter.", 12f, Theme.MUTED, false);
+        empty.setGravity(Gravity.CENTER);
+        grid.setEmptyView(empty);
+        gridWrap.addView(grid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        gridWrap.addView(empty, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(gridWrap, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        cartBar = Theme.row(this);
+        cartBar.setBackgroundColor(Theme.SURFACE);
+        cartBar.setElevation(Theme.dp(this, 8));
+        cartBar.setPadding(Theme.dp(this, 14), Theme.dp(this, 9), Theme.dp(this, 14), Theme.dp(this, 9));
+        LinearLayout cartInfo = Theme.column(this);
+        cartItems = Theme.text(this, "0 items", 9f, Theme.MUTED, false);
+        cartTotal = Theme.text(this, "\u0E3F0.00", 16f, Theme.INK, true);
+        cartInfo.addView(cartItems);
+        cartInfo.addView(cartTotal);
+        cartBar.addView(cartInfo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView viewOrder = Theme.primaryButton(this, "View order");
+        viewOrder.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openCart(); }
+        });
+        cartBar.addView(viewOrder, new LinearLayout.LayoutParams(Theme.dp(this, 150), Theme.dp(this, 44)));
+        root.addView(cartBar);
+        return root;
+    }
+
+    private void chooseTier() {
+        final String[] labels = { "Price 1", "Price 2", "Price 3" };
+        new AlertDialog.Builder(this)
+                .setTitle("Selling price")
+                .setItems(labels, new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface dialog, int which) {
+                        user.priceTier = which + 1;
+                        if (tierButton != null) tierButton.setText("Selling at Price " + user.priceTier);
+                        if (adapter != null) adapter.setTier(user.priceTier);
+                        updateCartBar();
+                    }
+                }).show();
+    }
+    private void addByBarcode(String value) {
+        String code = value == null ? "" : value.trim();
+        if (code.length() == 0) return;
+        for (Product product : products) {
+            if (product.barcode.equalsIgnoreCase(code)) {
+                addProduct(product);
+                search.setText("");
+                return;
+            }
+        }
+        Ui.toast(this, "No product with barcode " + code);
+    }
+
+    private void refreshAll() {
+        if (repo == null || shop == null) return;
+        products.clear();
+        products.addAll(repo.getProducts(shop.id));
+        categories.clear();
+        categories.addAll(repo.getCategories(shop.id));
+        if (adapter != null) {
+            adapter.setTier(user == null ? 1 : user.priceTier);
+            adapter.setProducts(products);
+        }
+        rebuildChips();
+        applyFilter();
+        updateCartBar();
+        refreshTop();
+        if (drawer != null) {
+            // Drawer is rebuilt next time it opens; close it if data changed.
+        }
+    }
+
+    private void rebuildChips() {
+        if (chipsRow == null) return;
+        chipsRow.removeAllViews();
+        int uncategorised = 0;
+        for (Product product : products) if (product.categoryId == null) uncategorised++;
+        addChip("All items", products.size(), 0);
+        for (Category category : categories) {
+            if (category.productCount <= 0) continue;
+            addChip(category.name, category.productCount, category.id);
+        }
+        if (uncategorised > 0) addChip("Uncategorised", uncategorised, -1);
+    }
+
+    private void addChip(String label, int count, final long filter) {
+        boolean active = categoryFilter == filter;
+        TextView chip = Theme.chip(this, label + "  " + count, active);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Theme.dp(this, 34));
+        lp.rightMargin = Theme.dp(this, 6);
+        chip.setLayoutParams(lp);
+        chip.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                categoryFilter = filter;
+                rebuildChips();
+                applyFilter();
+            }
+        });
+        chipsRow.addView(chip);
+    }
+
+    private void applyFilter() {
+        if (adapter == null) return;
+        List<Product> filtered = new ArrayList<Product>();
+        for (Product product : products) {
+            boolean categoryMatch = categoryFilter == 0
+                    || (categoryFilter == -1 && product.categoryId == null)
+                    || (categoryFilter > 0 && product.categoryId != null && product.categoryId == categoryFilter);
+            if (!categoryMatch) continue;
+            if (query.length() > 0) {
+                String text = product.description.toLowerCase(Locale.US) + " " + product.barcode.toLowerCase(Locale.US);
+                if (!text.contains(query)) continue;
+            }
+            filtered.add(product);
+        }
+        adapter.setProducts(filtered);
+    }
+
+    private void addProduct(Product product) {
+        if (product == null) return;
+        Shop current = shop;
+        if (current != null && !current.allowNegativeStock && product.qty <= 0) {
+            Ui.toast(this, product.description + " is out of stock.");
+            return;
+        }
+        CartLine existing = null;
+        for (CartLine line : cart) if (line.product.id == product.id) { existing = line; break; }
+        if (existing == null) cart.add(new CartLine(product, 1));
+        else existing.qty = Totals.round3(existing.qty + 1);
+        lastAddedProductId = product.id;
+        updateCartBar();
+        flashCartBar();
+    }
+
+    private void flashCartBar() {
+        if (cartBar == null) return;
+        final GradientDrawable background = new GradientDrawable();
+        background.setColor(Theme.SURFACE);
+        cartBar.setBackground(background);
+        ValueAnimator animator = ValueAnimator.ofArgb(Theme.SURFACE, Color.rgb(255, 231, 221), Theme.SURFACE);
+        animator.setDuration(240);
+        animator.setRepeatCount(1);
+        animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(ValueAnimator animation) {
+                background.setColor((Integer) animation.getAnimatedValue());
+            }
+        });
+        animator.start();
+    }
+    private void updateCartBar() {
+        if (cartItems == null || cartTotal == null) return;
+        int count = 0;
+        double total = 0;
+        int tier = user == null ? 1 : user.priceTier;
+        for (CartLine line : cart) {
+            count += (int) Math.ceil(line.qty);
+            total += line.lineTotal(tier);
+        }
+        cartItems.setText(count + " item" + (count == 1 ? "" : "s"));
+        cartTotal.setText(Totals.money(Totals.round2(total), shop == null ? "\u0E3F" : shop.currencySymbol));
+    }
+
+    private void openCart() {
+        if (cart.isEmpty()) {
+            Ui.toast(this, "Add at least one product first.");
+            return;
+        }
+        final long highlight = lastAddedProductId;
+        lastAddedProductId = 0;
+        CartDialog.show(this, shop, user, cart, cartDiscount, highlight, new CartDialog.Callback() {
+            @Override public void onHold(List<CartLine> lines, double discount) {
+                cartDiscount = discount;
+                holdBill(lines, discount);
+            }
+            @Override public void onCheckout(List<CartLine> lines, double discount) {
+                cartDiscount = discount;
+                checkout(lines, discount);
+            }
+            @Override public void onChanged() { updateCartBar(); }
+        });
+    }
+
+    private void holdBill(final List<CartLine> lines, final double discount) {
+        int count = 0;
+        double subtotal = 0;
+        int tier = user.priceTier;
+        for (CartLine line : lines) { count += (int) Math.ceil(line.qty); subtotal += line.lineTotal(tier); }
+        final double heldTotal = Totals.round2(subtotal - Math.min(discount, subtotal));
+        HoldDialog.show(this, count, heldTotal, shop.currencySymbol, new HoldDialog.Callback() {
+            @Override public void onHold(String note) {
+                try {
+                    repo.holdBill(shop.id, user.id, user.priceTier, lines, discount, note);
+                    cart.clear();
+                    cartDiscount = 0;
+                    updateCartBar();
+                    refreshAll();
+                    Ui.toast(MainActivity.this, "Bill held" + (note.length() == 0 ? "" : "   |   " + note));
+                } catch (Exception ex) {
+                    Ui.toast(MainActivity.this, ex.getMessage());
+                }
+            }
+        });
+    }
+
+    private void checkout(final List<CartLine> lines, final double discount) {
+        double subtotal = Totals.subtotal(lines, user.priceTier);
+        OrderTotals totals = Totals.compute(subtotal, discount, shop.serviceChargePercent, shop.vatPercent);
+        CheckoutDialog.show(this, repo, shop, user, lines, discount, totals.total, shop.currencySymbol, new CheckoutDialog.Callback() {
+            @Override public void onSale(SaleResult sale) {
+                cart.clear();
+                cartDiscount = 0;
+                updateCartBar();
+                refreshAll();
+                ReceiptDialog.show(MainActivity.this, sale);
+            }
+        });
+    }
+
+    private void openPending() {
+        PendingDialog.show(this, repo, shop, user, new PendingDialog.Callback() {
+            @Override public void onResume(PendingBill bill) {
+                try {
+                    PendingBill taken = repo.takePending(shop.id, bill.id);
+                    cart.clear();
+                    for (PendingItem item : taken.items) {
+                        Product product = repo.getProduct(item.productId);
+                        if (product != null && item.qty > 0) cart.add(new CartLine(product, item.qty));
+                    }
+                    cartDiscount = taken.discount;
+                    updateCartBar();
+                    refreshAll();
+                    openCart();
+                } catch (Exception ex) {
+                    Ui.toast(MainActivity.this, ex.getMessage());
+                }
+            }
+            @Override public void onChanged() { refreshAll(); }
+        });
+    }
+
+    private void openSales() { SalesDialog.show(this, repo, shop, user); }
+
+    private void openProducts() {
+        if (user == null || !user.canManage()) {
+            Ui.toast(this, "Only an Administrator or Manager can manage products.");
+            return;
+        }
+        ProductManagerDialog.show(this, repo, shop, user, new Runnable() {
+            @Override public void run() { refreshAll(); }
+        });
+    }
+
+    private void openCategories() {
+        if (user == null || !user.canManage()) {
+            Ui.toast(this, "Only an Administrator or Manager can manage categories.");
+            return;
+        }
+        CategoryManagerDialog.show(this, repo, shop, user, new Runnable() {
+            @Override public void run() { refreshAll(); }
+        });
+    }
+
+    private void openReports() {
+        ReportsDialog.show(this, repo, shop);
+    }
+
+    private void openImport() {
+        activeImport = new ImportDialog(this, repo, shop, user, new Runnable() {
+            @Override public void run() { refreshAll(); }
+        });
+        activeImport.show();
+    }
+
+    private void openSettings() {
+        SettingsDialog.show(this, repo, shop, new Runnable() {
+            @Override public void run() {
+                shop = repo.getShop();
+                refreshAll();
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- drawer ---
+
+    private void openDrawer() {
+        if (drawer != null) return;
+        final FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(Color.argb(120, 0, 0, 0));
+        overlay.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { closeDrawer(); }
+        });
+        final LinearLayout panel = Theme.column(this);
+        panel.setBackgroundColor(Theme.NAVY);
+        panel.setPadding(Theme.dp(this, 16), Theme.dp(this, 22), Theme.dp(this, 16), Theme.dp(this, 16));
+        int width = Theme.dp(this, 292);
+        panel.setTranslationX(-width);
+
+        LinearLayout brand = Theme.row(this);
+        Theme.LogoView logo = new Theme.LogoView(this);
+        brand.addView(logo, new LinearLayout.LayoutParams(Theme.dp(this, 34), Theme.dp(this, 34)));
+        LinearLayout brandText = Theme.column(this);
+        TextView name = Theme.text(this, "PowerPOS", 15f, Color.WHITE, true);
+        TextView tag = Theme.text(this, "mobile", 8f, Color.WHITE, true);
+        tag.setBackground(Theme.background(Theme.BRAND, 8, this));
+        tag.setGravity(Gravity.CENTER);
+        tag.setPadding(Theme.dp(this, 6), Theme.dp(this, 1), Theme.dp(this, 6), Theme.dp(this, 1));
+        brandText.addView(name);
+        brandText.addView(tag, new LinearLayout.LayoutParams(Theme.dp(this, 46), Theme.dp(this, 16)));
+        LinearLayout.LayoutParams brandTextLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        brandTextLp.leftMargin = Theme.dp(this, 8);
+        brand.addView(brandText, brandTextLp);
+        panel.addView(brand);
+
+        TextView workspace = Theme.text(this, "WORKSPACE", 8f, Color.rgb(120, 140, 156), true);
+        LinearLayout.LayoutParams workspaceLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        workspaceLp.topMargin = Theme.dp(this, 32);
+        workspaceLp.bottomMargin = Theme.dp(this, 8);
+        panel.addView(workspace, workspaceLp);
+
+        final DayStats stats = repo.getDayStats(shop.id);
+        addNav(panel, "R", "Register", true, -1, new Runnable() {
+            @Override public void run() { closeDrawer(); showRegister(); }
+        });
+        addNav(panel, "\u21E7", "Import photos", false, -1, new Runnable() {
+            @Override public void run() { closeDrawer(); openImport(); }
+        });
+        addNav(panel, "S", "Sales", false, -1, new Runnable() {
+            @Override public void run() { closeDrawer(); openSales(); }
+        });
+        addNav(panel, "P", "Products", false, -1, new Runnable() {
+            @Override public void run() { closeDrawer(); openProducts(); }
+        });
+        addNav(panel, "C", "Categories", false, -1, new Runnable() {
+            @Override public void run() { closeDrawer(); openCategories(); }
+        });
+        addNav(panel, "R", "Reports", false, -1, new Runnable() {
+            @Override public void run() { closeDrawer(); openReports(); }
+        });
+        addNav(panel, "P", "Pending bills", false, stats.pendingCount, new Runnable() {
+            @Override public void run() { closeDrawer(); openPending(); }
+        });
+        addNav(panel, "\u2699", "Shop settings", false, -1, new Runnable() {
+            @Override public void run() { closeDrawer(); openSettings(); }
+        });
+
+        View spacer = new View(this);
+        panel.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
+
+        TextView logout = Theme.text(this, "\u23FB   Sign out", 11f, Color.rgb(190, 204, 216), false);
+        logout.setPadding(Theme.dp(this, 10), Theme.dp(this, 12), 0, Theme.dp(this, 8));
+        logout.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { logout(); }
+        });
+        panel.addView(logout);
+        if (user != null) {
+            TextView who = Theme.text(this, user.fullName + "   |   " + user.roleLabel(), 8.5f,
+                    Color.rgb(130, 151, 166), false);
+            who.setPadding(Theme.dp(this, 10), 0, 0, 0);
+            panel.addView(who);
+        }
+
+        FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT);
+        overlay.addView(panel, panelLp);
+        screenRoot.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        drawer = overlay;
+        panel.animate().translationX(0).setDuration(220).start();
+    }
+
+    private void addNav(LinearLayout panel, String icon, String label, boolean active, int badge, final Runnable action) {
+        LinearLayout row = Theme.row(this);
+        row.setPadding(Theme.dp(this, 10), Theme.dp(this, 11), Theme.dp(this, 10), Theme.dp(this, 11));
+        row.setBackground(active ? Theme.background(Color.argb(36, 255, 90, 42), 10, this)
+                : Theme.background(Color.TRANSPARENT, 10, this));
+        TextView iconView = Theme.text(this, icon, 14f, active ? Theme.BRAND : Color.rgb(150, 172, 188), false);
+        iconView.setGravity(Gravity.CENTER);
+        row.addView(iconView, new LinearLayout.LayoutParams(Theme.dp(this, 30), ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView text = Theme.text(this, label, 11f, active ? Color.WHITE : Color.rgb(196, 210, 220), active);
+        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (badge > 0) {
+            TextView badgeView = Theme.text(this, String.valueOf(badge), 8f, Color.WHITE, true);
+            badgeView.setGravity(Gravity.CENTER);
+            badgeView.setBackground(Theme.background(Theme.BRAND, 10, this));
+            badgeView.setPadding(Theme.dp(this, 7), Theme.dp(this, 2), Theme.dp(this, 7), Theme.dp(this, 2));
+            row.addView(badgeView);
+        }
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { action.run(); }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Theme.dp(this, 4);
+        panel.addView(row, lp);
+    }
+
+    private void closeDrawer() {
+        if (drawer == null) return;
+        View current = drawer;
+        drawer = null;
+        if (screenRoot != null) screenRoot.removeView(current);
+    }
+
+    private void logout() {
+        closeDrawer();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().clear().apply();
+        user = null;
+        cart.clear();
+        cartDiscount = 0;
+        showLogin();
+    }
+
+    // --------------------------------------------------------------- pickers ---
+
+    void pickShopLogo(LogoConsumer consumer) {
+        pendingLogo = consumer;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(intent, REQ_LOGO);
+    }
+
+    void pickProductImage(ProductImageConsumer consumer) {
+        pendingProductImage = consumer;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(intent, REQ_PRODUCT_IMAGE);
+    }
+
+    void pickImages(ImportDialog dialog) {
+        activeImport = dialog;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(intent, REQ_IMAGES);
+    }
+
+    void pickFolder(ImportDialog dialog) {
+        activeImport = dialog;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(intent, REQ_FOLDER);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_LOGO) {
+            LogoConsumer consumer = pendingLogo;
+            pendingLogo = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && consumer != null) {
+                consumer.accept(data.getData());
+            }
+            return;
+        }
+        if (requestCode == REQ_PRODUCT_IMAGE) {
+            ProductImageConsumer consumer = pendingProductImage;
+            pendingProductImage = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && consumer != null) {
+                consumer.accept(data.getData());
+            }
+            return;
+        }
+        if (resultCode != RESULT_OK || data == null || activeImport == null) return;
+        if (requestCode == REQ_IMAGES) {
+            List<Uri> uris = new ArrayList<Uri>();
+            ClipData clip = data.getClipData();
+            if (clip != null) {
+                for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
+            } else if (data.getData() != null) {
+                uris.add(data.getData());
+            }
+            for (Uri uri : uris) {
+                try {
+                    getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignored) { }
+            }
+            activeImport.addImages(uris);
+        } else if (requestCode == REQ_FOLDER) {
+            Uri uri = data.getData();
+            if (uri != null) {
+                try {
+                    getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignored) { }
+                activeImport.addFolder(uri);
+            }
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (drawer != null) {
+            closeDrawer();
+            return;
+        }
+        super.onBackPressed();
+    }
+}
+
