@@ -828,7 +828,7 @@ public class MainActivity extends Activity {
         }
         final long highlight = lastAddedProductId;
         lastAddedProductId = 0;
-        CartDialog.show(this, shop, user, cart, cartDiscount, highlight, new CartDialog.Callback() {
+        CartDialog.show(this, repo, shop, user, cart, cartDiscount, highlight, new CartDialog.Callback() {
             @Override public void onHold(List<CartLine> lines, double discount) {
                 cartDiscount = discount;
                 holdBill(lines, discount);
@@ -889,6 +889,7 @@ public class MainActivity extends Activity {
                         Product product = repo.getProduct(item.productId);
                         if (product != null && item.qty > 0) {
                             CartLine line = new CartLine(product, item.qty);
+                            line.locked = true;
                             if (item.orderedAt > 0) line.orderedAt = item.orderedAt;
                             if (shop.separateOrder) {
                                 cart.add(line);
@@ -896,7 +897,7 @@ public class MainActivity extends Activity {
                                 CartLine existing = null;
                                 for (CartLine current : cart) if (current.product.id == product.id) { existing = current; break; }
                                 if (existing == null) cart.add(line);
-                                else existing.qty = Totals.round3(existing.qty + item.qty);
+                                else { existing.qty = Totals.round3(existing.qty + item.qty); existing.locked = true; }
                             }
                         }
                     }

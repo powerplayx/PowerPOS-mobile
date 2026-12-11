@@ -47,7 +47,7 @@ final class OrderGroups {
 
     static String dateTimeLabel(long millis) {
         if (millis <= 0) return "";
-        return new SimpleDateFormat("MMM d, HH:mm", Locale.US).format(new Date(millis));
+        return new SimpleDateFormat("MMM d, yyyy HH:mm", Locale.US).format(new Date(millis));
     }
 
     static String timesLabel(OrderGroup group) {

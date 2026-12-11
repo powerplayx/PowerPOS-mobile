@@ -35,9 +35,9 @@ import java.util.Locale;
 
 class Repo {
     private static final String DB_NAME = "powerpos.db";
-    private static final int DB_VERSION = 4;
+    private static final int DB_VERSION = 5;
     private static final String[] TABLES = {
-        "sale_items", "sales", "stock_movements", "pending_bills", "products",
+        "order_events", "sale_items", "sales", "stock_movements", "pending_bills", "products",
         "categories", "users", "sale_counters", "app_meta", "shops"
     };
 
@@ -1101,6 +1101,23 @@ class Repo {
         result.lineTotals.clear(); result.lineTotals.addAll(totals);
     }
 
+    void logOrderEvent(long shopId, long userId, CartLine line, String action) {
+        if (line == null || line.product == null) return;
+        String started = line.orderedAt > 0
+                ? new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date(line.orderedAt))
+                : now();
+        ContentValues v = new ContentValues();
+        v.put("shop_id", shopId);
+        v.put("user_id", userId);
+        v.put("product_id", line.product.id);
+        v.put("product_name", line.product.description == null ? "" : line.product.description);
+        v.put("qty", line.qty);
+        v.put("action", action == null ? "" : action);
+        v.put("order_started_at", started);
+        v.put("created_at", now());
+        db.insert("order_events", null, v);
+    }
+
     private void addMovement(long shopId, long productId, long userId, String type, double change, double after,
                              String reference, String note, String createdAt) {
         ContentValues v = new ContentValues();
@@ -1445,12 +1462,17 @@ class Repo {
                 "customer_email TEXT NOT NULL DEFAULT '', item_count REAL NOT NULL DEFAULT 0, total REAL NOT NULL DEFAULT 0, " +
                 "items_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);" +
                 "CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);" +
+                "CREATE TABLE IF NOT EXISTS order_events (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, shop_id INTEGER NOT NULL, user_id INTEGER, " +
+                "product_id INTEGER, product_name TEXT NOT NULL DEFAULT '', qty REAL NOT NULL DEFAULT 0, " +
+                "action TEXT NOT NULL, order_started_at TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);" +
                 "CREATE INDEX IF NOT EXISTS idx_products_shop_barcode ON products(shop_id, barcode);" +
                 "CREATE INDEX IF NOT EXISTS idx_products_shop_category ON products(shop_id, category_id);" +
                 "CREATE INDEX IF NOT EXISTS idx_sales_shop_date ON sales(shop_id, created_at);" +
                 "CREATE INDEX IF NOT EXISTS idx_sale_items_sale ON sale_items(sale_id);" +
                 "CREATE INDEX IF NOT EXISTS idx_pending_shop ON pending_bills(shop_id, created_at);" +
-                "CREATE INDEX IF NOT EXISTS idx_stock_product ON stock_movements(product_id, created_at);";
+                "CREATE INDEX IF NOT EXISTS idx_stock_product ON stock_movements(product_id, created_at);" +
+                "CREATE INDEX IF NOT EXISTS idx_order_events_shop ON order_events(shop_id, created_at);";
             for (String sql : schema.split(";")) {
                 String statement = sql.trim();
                 if (statement.length() > 0) db.execSQL(statement);
@@ -1468,6 +1490,13 @@ class Repo {
             }
             if (oldVersion < 4) {
                 db.execSQL("ALTER TABLE shops ADD COLUMN separate_order INTEGER NOT NULL DEFAULT 0");
+            }
+            if (oldVersion < 5) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS order_events (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT, shop_id INTEGER NOT NULL, user_id INTEGER, " +
+                        "product_id INTEGER, product_name TEXT NOT NULL DEFAULT '', qty REAL NOT NULL DEFAULT 0, " +
+                        "action TEXT NOT NULL, order_started_at TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)");
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_order_events_shop ON order_events(shop_id, created_at)");
             }
         }
     }

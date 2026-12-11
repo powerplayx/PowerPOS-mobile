@@ -28,9 +28,10 @@ final class CartDialog {
 
     private CartDialog() { }
 
-    static void show(final Activity activity, final Shop shop, final User user,
+    static void show(final Activity activity, final Repo repo, final Shop shop, final User user,
                      final List<CartLine> cart, final double initialDiscount, final long highlightProductId, final Callback callback) {
         final Ui.Sheet sheet = Ui.sheet(activity, 0.92f);
+        final Runnable[] rebuildRef = new Runnable[1];
         Ui.header(activity, sheet.body, "Current order", "Price " + user.priceTier + "   |   " + shop.name);
 
         final LinearLayout list = Theme.column(activity);
@@ -38,6 +39,34 @@ final class CartDialog {
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         scrollLp.topMargin = Theme.dp(activity, 10);
         sheet.body.addView(scroll, scrollLp);
+
+        final TextView clearBill = Theme.text(activity, "Clear bill", 9f, Theme.BRAND, true);
+        clearBill.setGravity(Gravity.RIGHT);
+        clearBill.setPadding(0, Theme.dp(activity, 4), 0, Theme.dp(activity, 2));
+        clearBill.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (cart.isEmpty()) return;
+                new AlertDialog.Builder(activity)
+                        .setTitle("Clear this bill?")
+                        .setMessage("Remove all items from this order? The deletion is written to the order log.")
+                        .setNegativeButton("Keep bill", null)
+                        .setPositiveButton("Clear bill", new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface dialog, int which) {
+                                try {
+                                    for (CartLine item : cart) repo.logOrderEvent(shop.id, user.id, item, "bill_cleared");
+                                } catch (Exception ex) {
+                                    Ui.toast(activity, "Could not write delete log: " + ex.getMessage());
+                                    return;
+                                }
+                                cart.clear();
+                                rebuildRef[0].run();
+                                callback.onChanged();
+                            }
+                        })
+                        .show();
+            }
+        });
+        sheet.body.addView(clearBill);
 
         final TextView subtotalValue = Theme.text(activity, "", 10f, Theme.INK, true);
         final TextView discountValue = Theme.text(activity, "", 10f, Theme.INK, true);
@@ -69,10 +98,10 @@ final class CartDialog {
         };
 
         final boolean[] blinked = { false };
-        final Runnable[] rebuildRef = new Runnable[1];
         final Runnable rebuild = new Runnable() {
             @Override public void run() {
                 list.removeAllViews();
+                clearBill.setVisibility(cart.isEmpty() ? View.GONE : View.VISIBLE);
                 if (cart.isEmpty()) {
                     TextView empty = Theme.text(activity, "Your order is empty.\nAdd a product from the register.", 12f, Theme.MUTED, false);
                     empty.setGravity(Gravity.CENTER);
@@ -92,12 +121,16 @@ final class CartDialog {
                     name.setMaxLines(2);
                     TextView detail = Theme.text(activity,
                             Totals.quantityWithUnit(line.qty, line.product.unit) + " x "
-                                    + Totals.money(line.product.priceForTier(user.priceTier), shop.currencySymbol)
-                                    + (shop.separateOrder && line.orderedAt > 0 ? "   ·   " + OrderGroups.timeLabel(line.orderedAt) : ""),
+                                    + Totals.money(line.product.priceForTier(user.priceTier), shop.currencySymbol),
                             9f, Theme.MUTED, false);
                     info.addView(name);
                     info.addView(detail);
-                    if (shop.separateOrder && line.qty > 1) {
+                    String orderedLabel = OrderGroups.dateTimeLabel(line.orderedAt);
+                    if (orderedLabel.length() > 0) {
+                        TextView ordered = Theme.text(activity, "Ordered " + orderedLabel, 8f, Theme.MUTED, false);
+                        info.addView(ordered);
+                    }
+                    if (!line.locked && shop.separateOrder && line.qty > 1) {
                         TextView split = Theme.text(activity, "Split quantity", 8.5f, Theme.BRAND, true);
                         split.setPadding(0, Theme.dp(activity, 3), 0, 0);
                         split.setOnClickListener(new View.OnClickListener() {
@@ -133,30 +166,41 @@ final class CartDialog {
                     }
                     row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-                    TextView minus = Theme.softButton(activity, "-");
-                    minus.setLayoutParams(new LinearLayout.LayoutParams(Theme.dp(activity, 34), Theme.dp(activity, 34)));
-                    minus.setOnClickListener(new View.OnClickListener() {
-                        @Override public void onClick(View v) {
-                            line.qty = Totals.round3(line.qty - 1);
-                            if (line.qty <= 0) cart.remove(index);
-                            rebuildRef[0].run();
-                        }
-                    });
                     TextView qty = Theme.text(activity, Totals.quantity(line.qty), 11f, Theme.INK, true);
                     qty.setGravity(Gravity.CENTER);
                     qty.setLayoutParams(new LinearLayout.LayoutParams(Theme.dp(activity, 30), Theme.dp(activity, 34)));
-                    TextView plus = Theme.softButton(activity, "+");
-                    plus.setLayoutParams(new LinearLayout.LayoutParams(Theme.dp(activity, 34), Theme.dp(activity, 34)));
-                    plus.setOnClickListener(new View.OnClickListener() {
-                        @Override public void onClick(View v) {
-                            line.qty = Totals.round3(line.qty + 1);
-                            rebuildRef[0].run();
-                        }
-                    });
                     LinearLayout controls = Theme.row(activity);
-                    controls.addView(minus);
-                    controls.addView(qty);
-                    controls.addView(plus);
+                    if (line.locked) {
+                        TextView fixed = Theme.text(activity, "fixed", 8f, Theme.MUTED, false);
+                        fixed.setGravity(Gravity.CENTER);
+                        controls.addView(qty);
+                        controls.addView(fixed, new LinearLayout.LayoutParams(Theme.dp(activity, 34), Theme.dp(activity, 34)));
+                    } else {
+                        TextView minus = Theme.softButton(activity, "-");
+                        minus.setLayoutParams(new LinearLayout.LayoutParams(Theme.dp(activity, 34), Theme.dp(activity, 34)));
+                        minus.setOnClickListener(new View.OnClickListener() {
+                            @Override public void onClick(View v) {
+                                line.qty = Totals.round3(line.qty - 1);
+                                if (line.qty <= 0) {
+                                    try { repo.logOrderEvent(shop.id, user.id, line, "item_removed"); }
+                                    catch (Exception ex) { Ui.toast(activity, "Could not write delete log: " + ex.getMessage()); }
+                                    cart.remove(index);
+                                }
+                                rebuildRef[0].run();
+                            }
+                        });
+                        TextView plus = Theme.softButton(activity, "+");
+                        plus.setLayoutParams(new LinearLayout.LayoutParams(Theme.dp(activity, 34), Theme.dp(activity, 34)));
+                        plus.setOnClickListener(new View.OnClickListener() {
+                            @Override public void onClick(View v) {
+                                line.qty = Totals.round3(line.qty + 1);
+                                rebuildRef[0].run();
+                            }
+                        });
+                        controls.addView(minus);
+                        controls.addView(qty);
+                        controls.addView(plus);
+                    }
                     row.addView(controls);
 
                     TextView lineTotal = Theme.text(activity,
@@ -171,6 +215,8 @@ final class CartDialog {
                     remove.setLayoutParams(new LinearLayout.LayoutParams(Theme.dp(activity, 24), Theme.dp(activity, 34)));
                     remove.setOnClickListener(new View.OnClickListener() {
                         @Override public void onClick(View v) {
+                            try { repo.logOrderEvent(shop.id, user.id, line, "item_removed"); }
+                            catch (Exception ex) { Ui.toast(activity, "Could not write delete log: " + ex.getMessage()); return; }
                             cart.remove(index);
                             rebuildRef[0].run();
                         }

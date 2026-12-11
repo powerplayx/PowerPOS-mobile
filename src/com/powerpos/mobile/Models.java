@@ -141,6 +141,7 @@ class CartLine {
     Product product;
     double qty;
     long orderedAt;
+    boolean locked;
     CartLine(Product product, double qty) {
         this.product = product;
         this.qty = qty;

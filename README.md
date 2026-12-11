@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.15.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.15 (versionCode 10015)
-**SHA-256:** `228782DDBC89E609E8CBEB293762023E7DFB19CD4161429BF7DD8A3D83DCFF0C`
+**APK:** [PowerPOS-mobile-1.0.16.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.16 (versionCode 10016)
+**SHA-256:** `4D0C6AF497B10EE09C04B22E8EF05A08C3AB596A94E99C0F9DE96F6A51ED322A`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.15.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.16.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -27,7 +27,8 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Login** — the sign-in screen shows the installed app version.
 - **Register** — two-column product grid with photos, category chips, search and barcode entry. Add an item with one tap on its **+** button or a double-tap on its picture. Supports portrait and landscape; the grid expands to 3 or 4 columns on wider screens.
 - **Price tiers** — tap **Selling at Price 1** to switch between Price 1, 2 and 3.
-- **Cart** — change quantities, remove lines, add a discount, see subtotal, service charge, VAT and total.
+- **Cart** — change quantities, remove lines, add a discount, see subtotal, service charge, VAT and total. Every line shows its order date and time.
+- **Resumed bills** — quantities are fixed after a held bill is resumed; cashiers can still remove a line or clear the whole bill. Each removal and clear is written to the order log.
 - **Added-item feedback** — the cart summary flashes when an item is added, and the new line blinks when you open the order list.
 - **Hold a bill with a short note** — the note is saved with the held bill and appears in Pending bills.
 - **Pending bills** — resume, inspect the note, or delete a held bill. A topbar hourglass shortcut with a count badge opens Pending bills without using the drawer. Held bills show the order time and grouped item summary.
