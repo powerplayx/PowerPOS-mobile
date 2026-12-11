@@ -28,6 +28,14 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -45,6 +53,7 @@ public class MainActivity extends Activity {
     interface ProductImageConsumer { void accept(Uri uri); }
     private ProductImageConsumer pendingProductImage;
 
+    private boolean updateChecked;
     private Repo repo;
     private Shop shop;
     private User user;
@@ -320,6 +329,7 @@ public class MainActivity extends Activity {
         setContentView(screenRoot);
         showRegister();
         refreshAll();
+        checkForUpdates();
     }
 
     private void refreshTop() {
@@ -335,6 +345,116 @@ public class MainActivity extends Activity {
                 topPendingBadge.setVisibility(View.GONE);
             }
         }
+    }
+
+    private void checkForUpdates() {
+        if (updateChecked) return;
+        updateChecked = true;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                HttpURLConnection connection = null;
+                try {
+                    URL url = new URL("https://api.github.com/repos/powerplayx/PowerPOS-mobile/releases/latest");
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setConnectTimeout(8000);
+                    connection.setReadTimeout(8000);
+                    connection.setRequestProperty("Accept", "application/vnd.github+json");
+                    connection.setRequestProperty("User-Agent", "PowerPOS-mobile");
+                    if (connection.getResponseCode() != 200) return;
+                    StringBuilder json = new StringBuilder();
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));
+                    try {
+                        String line;
+                        while ((line = reader.readLine()) != null) json.append(line);
+                    } finally {
+                        reader.close();
+                    }
+                    JSONObject release = new JSONObject(json.toString());
+                    final String tag = release.optString("tag_name", "").trim();
+                    String latest = tag.startsWith("v") || tag.startsWith("V") ? tag.substring(1) : tag;
+                    String current = currentVersionName();
+                    if (latest.length() == 0 || compareVersions(latest, current) <= 0) return;
+                    String download = release.optString("html_url", "https://github.com/powerplayx/PowerPOS-mobile/releases/latest");
+                    JSONArray assets = release.optJSONArray("assets");
+                    if (assets != null) {
+                        for (int i = 0; i < assets.length(); i++) {
+                            JSONObject asset = assets.optJSONObject(i);
+                            if (asset == null) continue;
+                            String name = asset.optString("name", "");
+                            if (name.toLowerCase(Locale.US).endsWith(".apk")) {
+                                download = asset.optString("browser_download_url", download);
+                                break;
+                            }
+                        }
+                    }
+                    String notes = release.optString("body", "").trim();
+                    if (notes.length() > 600) notes = notes.substring(0, 600) + "…";
+                    final String version = latest;
+                    final String downloadUrl = download;
+                    final String message = notes.length() == 0
+                            ? "Version " + version + " is available on GitHub."
+                            : "Version " + version + " is available on GitHub.\n\n" + notes;
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            if (isFinishing() || user == null) return;
+                            new AlertDialog.Builder(MainActivity.this)
+                                    .setTitle("PowerPOS update available")
+                                    .setMessage(message)
+                                    .setNegativeButton("Later", null)
+                                    .setPositiveButton("Download", new android.content.DialogInterface.OnClickListener() {
+                                        @Override public void onClick(android.content.DialogInterface dialog, int which) {
+                                            try {
+                                                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)));
+                                            } catch (Exception ex) {
+                                                Ui.toast(MainActivity.this, "Open this release on GitHub: " + downloadUrl);
+                                            }
+                                        }
+                                    }).show();
+                        }
+                    });
+                } catch (Exception ignored) {
+                    // Offline or GitHub unavailable: keep the register usable.
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+            }
+        }).start();
+    }
+
+    private String currentVersionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ex) {
+            return "0";
+        }
+    }
+
+    private static int compareVersions(String left, String right) {
+        int[] a = versionParts(left);
+        int[] b = versionParts(right);
+        for (int i = 0; i < 3; i++) {
+            if (a[i] != b[i]) return a[i] < b[i] ? -1 : 1;
+        }
+        return 0;
+    }
+
+    private static int[] versionParts(String value) {
+        int[] parts = new int[] { 0, 0, 0 };
+        if (value == null) return parts;
+        String clean = value.trim();
+        if (clean.startsWith("v") || clean.startsWith("V")) clean = clean.substring(1);
+        String[] pieces = clean.split("\\.");
+        for (int i = 0; i < parts.length && i < pieces.length; i++) {
+            StringBuilder digits = new StringBuilder();
+            for (int j = 0; j < pieces[i].length(); j++) {
+                char c = pieces[i].charAt(j);
+                if (c < '0' || c > '9') break;
+                digits.append(c);
+            }
+            try { parts[i] = digits.length() == 0 ? 0 : Integer.parseInt(digits.toString()); }
+            catch (Exception ignored) { parts[i] = 0; }
+        }
+        return parts;
     }
 
     private void showRegister() {
