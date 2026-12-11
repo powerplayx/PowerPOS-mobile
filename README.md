@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.6.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.6 (versionCode 10006)
-**SHA-256:** `F1DB7DCE6EA0748318F9087919FD4EACE5CC7ABEC6055A61522D8C9D8EB25F99`
+**APK:** [PowerPOS-mobile-1.0.7.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.7 (versionCode 10007)
+**SHA-256:** `0E1B8C234CF1CADF39A67E1D5E92DF79930E5152EDA4028BA7BD16F1B85A941E`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.6.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.7.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -29,7 +29,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Hold a bill with a short note** — the note is saved with the held bill and appears in Pending bills.
 - **Pending bills** — resume, inspect the note, or delete a held bill. A topbar hourglass shortcut with a count badge opens Pending bills without using the drawer. Held bills show the order time and grouped item summary.
 - **Separate Order** — optional shop setting. Each addition stays on its own order line with its own time; cart quantities can be split into another line. Pre-sale bills and receipts group the same product and sum the quantity, while the bill and held-bill summary show the order time.
-- **Checkout** — cash, card, QR/transfer; PromptPay QR; amount received and change; optional receipt note. Cancelling a payment asks for confirmation and keeps the order in the cart.
+- **Checkout** — cash, card, QR/transfer; PromptPay QR; amount received and change; optional receipt note. **Order more** returns to the register with the current order intact. Cancelling a payment asks for confirmation and keeps the order in the cart.
 - **Product management** — search products, add a manual product, edit price/stock/category, change or remove the product photo, or delete selected products.
 - **Category management** — add, rename and recolour categories; deleting a category moves products to Uncategorised and removes their stored photos.
 - **Reports** — daily/7-day/30-day/month summary with revenue, bills, items, average bill, payment mix, top products, daily totals and low stock.

@@ -34,9 +34,21 @@ final class CheckoutDialog {
                 PreSaleBillPrinter.print(activity, shop, user, cart, discount);
             }
         });
+        TextView orderMore = Theme.outlineButton(activity, "Order more");
+        orderMore.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                sheet.dismiss();
+                Ui.toast(activity, "Add more products from the register.");
+            }
+        });
+        LinearLayout topActions = Theme.row(activity);
+        topActions.addView(printBill, new LinearLayout.LayoutParams(0, Theme.dp(activity, 38), 1.35f));
+        LinearLayout.LayoutParams orderMoreLp = new LinearLayout.LayoutParams(0, Theme.dp(activity, 38), 1f);
+        orderMoreLp.leftMargin = Theme.dp(activity, 8);
+        topActions.addView(orderMore, orderMoreLp);
         LinearLayout.LayoutParams topPrintLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 38));
         topPrintLp.topMargin = Theme.dp(activity, 6);
-        sheet.body.addView(printBill, topPrintLp);
+        sheet.body.addView(topActions, topPrintLp);
 
         final String[] method = { "cash" };
         final EditText[] paidRef = new EditText[1];
