@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.16.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.16 (versionCode 10016)
-**SHA-256:** `4D0C6AF497B10EE09C04B22E8EF05A08C3AB596A94E99C0F9DE96F6A51ED322A`
+**APK:** [PowerPOS-mobile-1.0.17.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.17 (versionCode 10017)
+**SHA-256:** `E77C8C5BFA37F6C17A3FEEDD649E59FBD3609B93EFAC961EFB6B454EC1DBC253`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.16.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.17.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 

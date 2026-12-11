@@ -180,11 +180,12 @@ final class CartDialog {
                         minus.setLayoutParams(new LinearLayout.LayoutParams(Theme.dp(activity, 34), Theme.dp(activity, 34)));
                         minus.setOnClickListener(new View.OnClickListener() {
                             @Override public void onClick(View v) {
-                                line.qty = Totals.round3(line.qty - 1);
-                                if (line.qty <= 0) {
+                                if (line.qty <= 1d) {
                                     try { repo.logOrderEvent(shop.id, user.id, line, "item_removed"); }
-                                    catch (Exception ex) { Ui.toast(activity, "Could not write delete log: " + ex.getMessage()); }
+                                    catch (Exception ex) { Ui.toast(activity, "Could not write delete log: " + ex.getMessage()); return; }
                                     cart.remove(index);
+                                } else {
+                                    line.qty = Totals.round3(line.qty - 1);
                                 }
                                 rebuildRef[0].run();
                             }
