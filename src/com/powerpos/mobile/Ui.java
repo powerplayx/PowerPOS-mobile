@@ -1,7 +1,10 @@
 package com.powerpos.mobile;
 
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.text.InputType;
@@ -112,6 +115,19 @@ final class Ui {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(context, 46));
         lp.topMargin = Theme.dp(context, 10);
         body.addView(close, lp);
+    }
+
+    static void confirmCancel(final Activity activity, String message, final Runnable onDiscard) {
+        new AlertDialog.Builder(activity)
+                .setTitle("Discard changes?")
+                .setMessage(message)
+                .setNegativeButton("Keep editing", null)
+                .setPositiveButton("Discard", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface dialog, int which) {
+                        if (onDiscard != null) onDiscard.run();
+                    }
+                })
+                .show();
     }
 
     static TextView sectionTitle(Context context, String text) {

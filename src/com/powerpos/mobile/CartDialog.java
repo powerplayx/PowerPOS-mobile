@@ -224,6 +224,13 @@ final class CartDialog {
         LinearLayout buttons = Theme.row(activity);
         LinearLayout.LayoutParams buttonsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 46));
         buttonsLp.topMargin = Theme.dp(activity, 12);
+        TextView orderMore = Theme.outlineButton(activity, "Order more");
+        orderMore.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                sheet.dismiss();
+                Ui.toast(activity, "Add more products from the register.");
+            }
+        });
         TextView hold = Theme.outlineButton(activity, "Hold");
         hold.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -244,9 +251,12 @@ final class CartDialog {
                 callback.onCheckout(cart, discount);
             }
         });
-        buttons.addView(hold, new LinearLayout.LayoutParams(0, Theme.dp(activity, 46), 1f));
-        LinearLayout.LayoutParams chargeLp = new LinearLayout.LayoutParams(0, Theme.dp(activity, 46), 1.5f);
-        chargeLp.leftMargin = Theme.dp(activity, 10);
+        buttons.addView(orderMore, new LinearLayout.LayoutParams(0, Theme.dp(activity, 46), 0.95f));
+        LinearLayout.LayoutParams holdLp = new LinearLayout.LayoutParams(0, Theme.dp(activity, 46), 0.85f);
+        holdLp.leftMargin = Theme.dp(activity, 7);
+        buttons.addView(hold, holdLp);
+        LinearLayout.LayoutParams chargeLp = new LinearLayout.LayoutParams(0, Theme.dp(activity, 46), 1.35f);
+        chargeLp.leftMargin = Theme.dp(activity, 7);
         buttons.addView(charge, chargeLp);
         sheet.body.addView(buttons, buttonsLp);
 

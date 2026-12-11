@@ -71,7 +71,11 @@ final class CategoryEditDialog {
         });
         TextView cancel = Theme.outlineButton(activity, "Cancel");
         cancel.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { sheet.dismiss(); }
+            @Override public void onClick(View v) {
+                Ui.confirmCancel(activity, "Discard this category change?", new Runnable() {
+                    @Override public void run() { sheet.dismiss(); }
+                });
+            }
         });
         LinearLayout buttons = Theme.row(activity);
         LinearLayout.LayoutParams buttonsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 46));

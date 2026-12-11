@@ -132,7 +132,11 @@ final class ProductEditDialog {
         buttonsLp.topMargin = Theme.dp(activity, 8);
         TextView cancel = Theme.outlineButton(activity, "Cancel");
         cancel.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { sheet.dismiss(); }
+            @Override public void onClick(View v) {
+                Ui.confirmCancel(activity, "Discard product changes?", new Runnable() {
+                    @Override public void run() { sheet.dismiss(); }
+                });
+            }
         });
         TextView save = Theme.primaryButton(activity, creating ? "Add product" : "Save changes");
         save.setOnClickListener(new View.OnClickListener() {

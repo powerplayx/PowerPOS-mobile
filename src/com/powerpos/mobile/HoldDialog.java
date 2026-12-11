@@ -36,9 +36,20 @@ final class HoldDialog {
         LinearLayout buttons = Theme.row(activity);
         LinearLayout.LayoutParams buttonsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         buttonsLp.topMargin = Theme.dp(activity, 16);
+        TextView orderMore = Theme.outlineButton(activity, "Order more");
+        orderMore.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                sheet.dismiss();
+                Ui.toast(activity, "Add more products from the register.");
+            }
+        });
         TextView cancel = Theme.outlineButton(activity, "Cancel");
         cancel.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { sheet.dismiss(); }
+            @Override public void onClick(View v) {
+                Ui.confirmCancel(activity, "Discard this held-order note?", new Runnable() {
+                    @Override public void run() { sheet.dismiss(); }
+                });
+            }
         });
         TextView hold = Theme.primaryButton(activity, "Hold bill");
         hold.setOnClickListener(new View.OnClickListener() {
@@ -48,9 +59,12 @@ final class HoldDialog {
                 callback.onHold(value);
             }
         });
-        buttons.addView(cancel, new LinearLayout.LayoutParams(0, Theme.dp(activity, 46), 1f));
-        LinearLayout.LayoutParams holdLp = new LinearLayout.LayoutParams(0, Theme.dp(activity, 46), 1.3f);
-        holdLp.leftMargin = Theme.dp(activity, 10);
+        buttons.addView(orderMore, new LinearLayout.LayoutParams(0, Theme.dp(activity, 46), 1f));
+        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, Theme.dp(activity, 46), 0.85f);
+        cancelLp.leftMargin = Theme.dp(activity, 7);
+        buttons.addView(cancel, cancelLp);
+        LinearLayout.LayoutParams holdLp = new LinearLayout.LayoutParams(0, Theme.dp(activity, 46), 1.2f);
+        holdLp.leftMargin = Theme.dp(activity, 7);
         buttons.addView(hold, holdLp);
         sheet.body.addView(buttons, buttonsLp);
         sheet.show();
