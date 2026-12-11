@@ -3,6 +3,7 @@ package com.powerpos.mobile;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.graphics.Color;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -65,7 +66,7 @@ final class CheckoutDialog {
                     for (int j = 0; j < chips.length; j++) {
                         chips[j].setBackground(j == index ? Theme.background(Theme.BRAND, 20, activity)
                                 : Theme.border(Theme.SURFACE, Theme.LINE, 20, activity));
-                        chips[j].setTextColor(j == index ? Theme.SURFACE : Theme.INK_SOFT);
+                        chips[j].setTextColor(j == index ? Color.WHITE : Theme.INK_SOFT);
                     }
                     if (!"cash".equals(method[0]) && paidRef[0] != null) paidRef[0].setText(Totals.plainMoney(total));
                     if ("qr".equals(keys[index])) PromptPayQrDialog.show(activity, shop, total);

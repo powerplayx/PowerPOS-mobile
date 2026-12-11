@@ -74,7 +74,7 @@ final class Ui {
         input.setTextColor(Theme.INK);
         input.setHintTextColor(Theme.MUTED_LIGHT);
         input.setTypeface(Theme.regular());
-        input.setBackground(Theme.border(Color.rgb(252, 250, 246), Theme.LINE, 10, context));
+        input.setBackground(Theme.border(Theme.SURFACE_SOFT, Theme.LINE, 10, context));
         input.setPadding(Theme.dp(context, 12), Theme.dp(context, 10), Theme.dp(context, 12), Theme.dp(context, 10));
         input.setSingleLine(true);
         return input;

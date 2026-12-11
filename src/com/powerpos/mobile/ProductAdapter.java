@@ -105,7 +105,7 @@ class ProductAdapter extends BaseAdapter {
         holder.stock.setVisibility(View.VISIBLE);
         if (product.qty <= 0) {
             holder.stock.setTextColor(Theme.BRAND);
-            holder.stock.setBackground(Theme.background(Color.rgb(255, 240, 235), 8, context));
+            holder.stock.setBackground(Theme.background(Theme.BRAND_SOFT, 8, context));
         } else if (product.qty <= product.lowStockLevel) {
             holder.stock.setTextColor(Theme.AMBER);
             holder.stock.setBackground(Theme.background(Theme.AMBER_SOFT, 8, context));

@@ -1,6 +1,7 @@
 package com.powerpos.mobile;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -35,7 +36,7 @@ final class ReportsDialog {
                     for (int j = 0; j < 4; j++) {
                         chips[j].setBackground(j == index ? Theme.background(Theme.BRAND, 20, activity)
                                 : Theme.border(Theme.SURFACE, Theme.LINE, 20, activity));
-                        chips[j].setTextColor(j == index ? Theme.SURFACE : Theme.INK_SOFT);
+                        chips[j].setTextColor(j == index ? Color.WHITE : Theme.INK_SOFT);
                     }
                     reload[0].run();
                 }
