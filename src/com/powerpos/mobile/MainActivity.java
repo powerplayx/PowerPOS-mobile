@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     private FrameLayout content;
     private TextView topEyebrow;
     private TextView topTitle;
+    private TextView topNote;
     private TextView topStats;
     private TextView topPendingBadge;
     private LinearLayout chipsRow;
@@ -82,6 +83,7 @@ public class MainActivity extends Activity {
     private long categoryFilter = 0;
     private String query = "";
     private double cartDiscount = 0;
+    private String activeOrderNote = "";
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -370,8 +372,18 @@ public class MainActivity extends Activity {
         topEyebrow = Theme.text(this, "", 8f, Theme.MUTED, true);
         topEyebrow.setAllCaps(true);
         topTitle = Theme.text(this, "Point of Sale", 18f, Theme.INK, true);
+        LinearLayout titleRow = Theme.row(this);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(topTitle);
+        topNote = Theme.text(this, "", 9f, Theme.BRAND, true);
+        topNote.setSingleLine(true);
+        topNote.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        topNote.setPadding(Theme.dp(this, 8), 0, 0, 0);
+        topNote.setVisibility(View.GONE);
+        LinearLayout.LayoutParams topNoteLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        titleRow.addView(topNote, topNoteLp);
         titles.addView(topEyebrow);
-        titles.addView(topTitle);
+        titles.addView(titleRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         bar.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         topStats = Theme.text(this, "", 9f, Theme.BRAND, true);
@@ -415,6 +427,11 @@ public class MainActivity extends Activity {
     private void refreshTop() {
         if (repo == null || shop == null) return;
         topEyebrow.setText(shop.name.toUpperCase(Locale.US));
+        if (topNote != null) {
+            String note = activeOrderNote == null ? "" : activeOrderNote.trim();
+            topNote.setText(note);
+            topNote.setVisibility(note.length() == 0 ? View.GONE : View.VISIBLE);
+        }
         DayStats stats = repo.getDayStats(shop.id);
         topStats.setText(Totals.money(stats.revenue, shop.currencySymbol) + "\n" + stats.bills + " bills");
         if (topPendingBadge != null) {
@@ -780,6 +797,10 @@ public class MainActivity extends Activity {
     }
     private void updateCartBar() {
         if (cartItems == null || cartTotal == null) return;
+        if (cart.isEmpty()) {
+            activeOrderNote = "";
+            if (topNote != null) { topNote.setText(""); topNote.setVisibility(View.GONE); }
+        }
         int count = 0;
         double total = 0;
         int tier = user == null ? 1 : user.priceTier;
@@ -823,6 +844,7 @@ public class MainActivity extends Activity {
                     repo.holdBill(shop.id, user.id, user.priceTier, lines, discount, note);
                     cart.clear();
                     cartDiscount = 0;
+                    activeOrderNote = "";
                     updateCartBar();
                     refreshAll();
                     Ui.toast(MainActivity.this, "Bill held" + (note.length() == 0 ? "" : "   |   " + note));
@@ -840,6 +862,7 @@ public class MainActivity extends Activity {
             @Override public void onSale(SaleResult sale) {
                 cart.clear();
                 cartDiscount = 0;
+                activeOrderNote = "";
                 updateCartBar();
                 refreshAll();
                 ReceiptDialog.show(MainActivity.this, sale);
@@ -869,6 +892,7 @@ public class MainActivity extends Activity {
                         }
                     }
                     cartDiscount = taken.discount;
+                    activeOrderNote = taken.note == null ? "" : taken.note.trim();
                     updateCartBar();
                     refreshAll();
                     openCart();
@@ -1049,6 +1073,7 @@ public class MainActivity extends Activity {
         user = null;
         cart.clear();
         cartDiscount = 0;
+        activeOrderNote = "";
         showLogin();
     }
 
