@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.13.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.13 (versionCode 10013)
-**SHA-256:** `5602632F963172A064DCD4466BBDAA02CF819855443B812F6F811FC8788C6FDC`
+**APK:** [PowerPOS-mobile-1.0.15.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.15 (versionCode 10015)
+**SHA-256:** `228782DDBC89E609E8CBEB293762023E7DFB19CD4161429BF7DD8A3D83DCFF0C`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.13.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.15.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -23,7 +23,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 ## What it does
 
 - **Light/dark theme** — switch from the login screen or drawer; the choice is saved.
-- **Held-bill note** — the resumed bill short note appears next to **Point of Sale** in the top bar.
+- **Bill note** — every new order starts with **Bill #runno**; a resumed held bill shows its saved note in a large box beside **Point of Sale**. The note clears when the bill is held, sold or cleared.
 - **Login** — the sign-in screen shows the installed app version.
 - **Register** — two-column product grid with photos, category chips, search and barcode entry. Add an item with one tap on its **+** button or a double-tap on its picture. Supports portrait and landscape; the grid expands to 3 or 4 columns on wider screens.
 - **Price tiers** — tap **Selling at Price 1** to switch between Price 1, 2 and 3.

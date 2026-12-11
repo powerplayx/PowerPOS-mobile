@@ -922,6 +922,13 @@ class Repo {
         return list;
     }
 
+    long nextBillNumber(long shopId) {
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        long sequence = scalar("SELECT COALESCE(last_number, 0) + 1 FROM sale_counters WHERE shop_id = "
+                + shopId + " AND sale_date = '" + today + "'");
+        return sequence <= 0 ? 1 : sequence;
+    }
+
     DayStats getDayStats(long shopId) {
         DayStats stats = new DayStats();
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());

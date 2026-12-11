@@ -372,19 +372,21 @@ public class MainActivity extends Activity {
         topEyebrow = Theme.text(this, "", 8f, Theme.MUTED, true);
         topEyebrow.setAllCaps(true);
         topTitle = Theme.text(this, "Point of Sale", 18f, Theme.INK, true);
-        LinearLayout titleRow = Theme.row(this);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.addView(topTitle);
-        topNote = Theme.text(this, "", 9f, Theme.BRAND, true);
+        topTitle.setSingleLine(true);
+        topNote = Theme.text(this, "", 13f, Theme.BRAND, true);
         topNote.setSingleLine(true);
+        topNote.setGravity(Gravity.CENTER);
         topNote.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        topNote.setPadding(Theme.dp(this, 8), 0, 0, 0);
+        topNote.setPadding(Theme.dp(this, 10), Theme.dp(this, 4), Theme.dp(this, 10), Theme.dp(this, 4));
+        topNote.setBackground(Theme.background(Theme.BRAND_SOFT, 12, this));
         topNote.setVisibility(View.GONE);
-        LinearLayout.LayoutParams topNoteLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        titleRow.addView(topNote, topNoteLp);
         titles.addView(topEyebrow);
-        titles.addView(titleRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        bar.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titles.addView(topTitle);
+        bar.addView(titles, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams topNoteBarLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        topNoteBarLp.leftMargin = Theme.dp(this, 6);
+        topNoteBarLp.rightMargin = Theme.dp(this, 6);
+        bar.addView(topNote, topNoteBarLp);
 
         topStats = Theme.text(this, "", 9f, Theme.BRAND, true);
         topStats.setGravity(Gravity.RIGHT);
@@ -409,10 +411,10 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(Theme.dp(this, 18), Theme.dp(this, 18), Gravity.TOP | Gravity.RIGHT);
         badgeLp.setMargins(0, 0, 1, 0);
         pendingWrap.addView(topPendingBadge, badgeLp);
-        LinearLayout.LayoutParams pendingLp = new LinearLayout.LayoutParams(Theme.dp(this, 42), Theme.dp(this, 42));
-        pendingLp.rightMargin = Theme.dp(this, 6);
+        LinearLayout.LayoutParams pendingLp = new LinearLayout.LayoutParams(Theme.dp(this, 38), Theme.dp(this, 42));
+        pendingLp.rightMargin = Theme.dp(this, 4);
         bar.addView(pendingWrap, pendingLp);
-        bar.addView(topStats, new LinearLayout.LayoutParams(Theme.dp(this, 112), ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.addView(topStats, new LinearLayout.LayoutParams(Theme.dp(this, 68), ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(bar);
 
         content = new FrameLayout(this);
@@ -427,11 +429,7 @@ public class MainActivity extends Activity {
     private void refreshTop() {
         if (repo == null || shop == null) return;
         topEyebrow.setText(shop.name.toUpperCase(Locale.US));
-        if (topNote != null) {
-            String note = activeOrderNote == null ? "" : activeOrderNote.trim();
-            topNote.setText(note);
-            topNote.setVisibility(note.length() == 0 ? View.GONE : View.VISIBLE);
-        }
+        refreshTopNote();
         DayStats stats = repo.getDayStats(shop.id);
         topStats.setText(Totals.money(stats.revenue, shop.currencySymbol) + "\n" + stats.bills + " bills");
         if (topPendingBadge != null) {
@@ -442,6 +440,13 @@ public class MainActivity extends Activity {
                 topPendingBadge.setVisibility(View.GONE);
             }
         }
+    }
+
+    private void refreshTopNote() {
+        if (topNote == null) return;
+        String note = activeOrderNote == null ? "" : activeOrderNote.trim();
+        topNote.setText(note);
+        topNote.setVisibility(note.length() == 0 ? View.GONE : View.VISIBLE);
     }
 
     private void checkForUpdates() {
@@ -776,7 +781,11 @@ public class MainActivity extends Activity {
             else existing.qty = Totals.round3(existing.qty + 1);
         }
         lastAddedProductId = product.id;
+        if (activeOrderNote.trim().length() == 0 && repo != null && shop != null) {
+            activeOrderNote = "Bill #" + repo.nextBillNumber(shop.id);
+        }
         updateCartBar();
+        refreshTopNote();
         flashCartBar();
     }
 
@@ -799,7 +808,7 @@ public class MainActivity extends Activity {
         if (cartItems == null || cartTotal == null) return;
         if (cart.isEmpty()) {
             activeOrderNote = "";
-            if (topNote != null) { topNote.setText(""); topNote.setVisibility(View.GONE); }
+            refreshTopNote();
         }
         int count = 0;
         double total = 0;
@@ -838,7 +847,7 @@ public class MainActivity extends Activity {
         int tier = user.priceTier;
         for (CartLine line : lines) { count += (int) Math.ceil(line.qty); subtotal += line.lineTotal(tier); }
         final double heldTotal = Totals.round2(subtotal - Math.min(discount, subtotal));
-        HoldDialog.show(this, count, heldTotal, shop.currencySymbol, new HoldDialog.Callback() {
+        HoldDialog.show(this, count, heldTotal, shop.currencySymbol, activeOrderNote, new HoldDialog.Callback() {
             @Override public void onHold(String note) {
                 try {
                     repo.holdBill(shop.id, user.id, user.priceTier, lines, discount, note);
@@ -893,6 +902,7 @@ public class MainActivity extends Activity {
                     }
                     cartDiscount = taken.discount;
                     activeOrderNote = taken.note == null ? "" : taken.note.trim();
+                    if (activeOrderNote.length() == 0) activeOrderNote = "Bill #" + repo.nextBillNumber(shop.id);
                     updateCartBar();
                     refreshAll();
                     openCart();

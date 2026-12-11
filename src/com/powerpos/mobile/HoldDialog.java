@@ -15,7 +15,7 @@ final class HoldDialog {
 
     private HoldDialog() { }
 
-    static void show(final Activity activity, int itemCount, double total, String currency, final Callback callback) {
+    static void show(final Activity activity, int itemCount, double total, String currency, String initialNote, final Callback callback) {
         final Ui.Sheet sheet = Ui.sheet(activity, 0f);
         Ui.header(activity, sheet.body, "Hold this bill", "Add a short note so you can find it later.");
         TextView summary = Theme.text(activity,
@@ -30,6 +30,8 @@ final class HoldDialog {
         labelLp.topMargin = Theme.dp(activity, 16);
         sheet.body.addView(label, labelLp);
         final EditText note = Ui.input(activity, "e.g. Table 5, no sugar");
+        note.setText(initialNote == null ? "" : initialNote);
+        if (note.getText().length() > 0) note.setSelection(note.getText().length());
         note.setFilters(new InputFilter[] { new InputFilter.LengthFilter(80) });
         sheet.body.addView(note, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 46)));
 
