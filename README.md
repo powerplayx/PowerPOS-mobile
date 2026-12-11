@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.7.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.7 (versionCode 10007)
-**SHA-256:** `0E1B8C234CF1CADF39A67E1D5E92DF79930E5152EDA4028BA7BD16F1B85A941E`
+**APK:** [PowerPOS-mobile-1.0.8.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.8 (versionCode 10008)
+**SHA-256:** `78F9D840C0138EE10DED54AFF52753FFB70E063EF15B63C4066F031A96ED3056`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.7.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.8.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -38,6 +38,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Receipt** — on-screen 80 mm receipt preview, Android print service, a text copy, and the PromptPay QR at the bottom for QR/transfer sales.
 - **Import photos** — select multiple JPGs or a folder tree. Each subfolder becomes a category.
 - **Sales** — today's revenue/bill/held counts, recent receipts, CSV export.
+- **Crash report** — if the app stops unexpectedly, the next launch shows the last crash report with Copy and Share actions instead of failing silently.
 - **Update check** — at launch, the app checks the latest public GitHub release and offers a Download button when a newer version is available.
 - **Shop settings** — name, address, phone, receipt header/footer, VAT %, service charge %, daily quota, currency symbol, negative-stock permission and Separate Order.
 - **Stock** — checkout decrements product stock and records a stock movement.

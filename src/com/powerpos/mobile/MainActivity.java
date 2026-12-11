@@ -87,6 +87,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         Theme.init(this);
         showLoading();
+        showCrashReportIfAny();
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
@@ -113,6 +114,42 @@ public class MainActivity extends Activity {
     }
 
     // --------------------------------------------------------------- loading ---
+
+    private void showCrashReportIfAny() {
+        final String report = CrashLogger.readLast(this);
+        if (report.length() == 0) return;
+        String preview = report.length() > 3500 ? report.substring(0, 3500) + "\n…" : report;
+        new AlertDialog.Builder(this)
+                .setTitle("PowerPOS closed unexpectedly")
+                .setMessage("The previous run stopped. This report helps identify the cause.\n\n" + preview)
+                .setNegativeButton("Close", null)
+                .setNeutralButton("Copy", new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface dialog, int which) {
+                        android.content.ClipboardManager clipboard =
+                                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("PowerPOS crash", report));
+                    }
+                })
+                .setPositiveButton("Share", new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface dialog, int which) {
+                        Intent share = new Intent(Intent.ACTION_SEND);
+                        share.setType("text/plain");
+                        share.putExtra(Intent.EXTRA_SUBJECT, "PowerPOS mobile crash report");
+                        share.putExtra(Intent.EXTRA_TEXT, report);
+                        try {
+                            startActivity(Intent.createChooser(share, "Share crash report"));
+                        } catch (Exception ex) {
+                            Ui.toast(MainActivity.this, "No app available to share the report.");
+                        }
+                    }
+                })
+                .setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+                    @Override public void onDismiss(android.content.DialogInterface dialog) {
+                        CrashLogger.clear(MainActivity.this);
+                    }
+                })
+                .show();
+    }
 
     private void showLoading() {
         LinearLayout root = Theme.column(this);
@@ -396,7 +433,7 @@ public class MainActivity extends Activity {
                             : "Version " + version + " is available on GitHub.\n\n" + notes;
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
-                            if (isFinishing() || user == null) return;
+                            if (isFinishing() || isDestroyed() || user == null) return;
                             new AlertDialog.Builder(MainActivity.this)
                                     .setTitle("PowerPOS update available")
                                     .setMessage(message)
