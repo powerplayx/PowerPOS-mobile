@@ -51,7 +51,7 @@ if (-not (Test-Path $ks)) {
     if ($LASTEXITCODE -ne 0) { throw 'keytool failed' }
 }
 
-$apk = Join-Path $root 'PowerPOS-mobile-1.0.apk'
+$apk = Join-Path $root ("PowerPOS-mobile-" + $versionName + ".apk")
 if (Test-Path $apk) { Remove-Item $apk -Force }
 & (Join-Path $buildTools 'apksigner.bat') sign --ks $ks --ks-pass pass:android --key-pass pass:android --out $apk $aligned
 if ($LASTEXITCODE -ne 0) { throw 'apksigner failed' }
