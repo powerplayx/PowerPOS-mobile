@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.9.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.9 (versionCode 10009)
-**SHA-256:** `52B42B32B82241187F3226950AB5955202959D71A14ADE7F96450EE3347839A7`
+**APK:** [PowerPOS-mobile-1.0.10.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.10 (versionCode 10010)
+**SHA-256:** `FA16FE1640171E8ACBF00526AEAB1AFCA0594C3A2691C6B0CDAA0496C4A80529`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.9.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.10.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -22,6 +22,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 
 ## What it does
 
+- **Login** — the sign-in screen shows the installed app version.
 - **Register** — two-column product grid with photos, category chips, search and barcode entry. Add an item with one tap on its **+** button or a double-tap on its picture. Supports portrait and landscape; the grid expands to 3 or 4 columns on wider screens.
 - **Price tiers** — tap **Selling at Price 1** to switch between Price 1, 2 and 3.
 - **Cart** — change quantities, remove lines, add a discount, see subtotal, service charge, VAT and total.

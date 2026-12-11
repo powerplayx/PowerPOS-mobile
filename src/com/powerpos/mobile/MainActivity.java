@@ -280,6 +280,11 @@ public class MainActivity extends Activity {
         TextView offline = Theme.text(this, "SQLite   |   works without internet", 8.5f, Color.rgb(130, 151, 166), false);
         offline.setGravity(Gravity.CENTER);
         body.addView(offline);
+        TextView version = Theme.text(this, "Version " + currentVersionName(), 8.5f, Color.rgb(130, 151, 166), false);
+        version.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams versionLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        versionLp.topMargin = Theme.dp(this, 4);
+        body.addView(version, versionLp);
 
         FrameLayout.LayoutParams bodyLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bodyLp.gravity = Gravity.CENTER;
