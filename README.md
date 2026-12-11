@@ -4,7 +4,7 @@ A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It
 
 **APK:** [PowerPOS-mobile-1.0.5.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
 **Version:** 1.0.5 (versionCode 10005)
-**SHA-256:** `A443D8DE002578AD00254425D9221CA6716D1F43A7EE0359C7A6C99B0FAC4F97`
+**SHA-256:** `E73A8C39C646C52192488C18F494B635D85CF0380A39429FE8914BDC0663AF96`
 
 ## Install
 

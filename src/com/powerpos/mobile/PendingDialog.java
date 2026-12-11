@@ -124,7 +124,7 @@ final class PendingDialog {
         for (PendingItem item : bill.items) {
             if (item.orderedAt > 0 && (earliest == 0 || item.orderedAt < earliest)) earliest = item.orderedAt;
         }
-        return OrderGroups.timeLabel(earliest);
+        return OrderGroups.dateTimeLabel(earliest);
     }
 
     private static String itemSummary(Repo repo, PendingBill bill) {
