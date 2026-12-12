@@ -44,13 +44,13 @@ final class ProductZoomDialog {
             placeholder.setBackgroundColor(Theme.SURFACE_SOFT);
             placeholder.addView(empty);
             LinearLayout.LayoutParams placeholderLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 260));
+                    ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 220));
             placeholderLp.topMargin = Theme.dp(activity, 10);
             sheet.body.addView(placeholder, placeholderLp);
         }
         if (bitmap != null) {
             LinearLayout.LayoutParams imageLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 300));
+                    ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 240));
             imageLp.topMargin = Theme.dp(activity, 10);
             sheet.body.addView(image, imageLp);
         }
@@ -83,7 +83,7 @@ final class ProductZoomDialog {
                 barcodeImage.setBackgroundColor(Color.WHITE);
                 barcodeImage.setImageBitmap(bars);
                 LinearLayout.LayoutParams barsLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 86));
+                        ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 72));
                 barsLp.topMargin = Theme.dp(activity, 6);
                 sheet.body.addView(barcodeImage, barsLp);
             }
