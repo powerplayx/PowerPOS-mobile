@@ -101,7 +101,7 @@ class ProductAdapter extends BaseAdapter {
         holder.description.setText(product.description);
         holder.price.setText(Totals.money(product.priceForTier(tier), "\u0E3F"));
         holder.unit.setText(product.unit == null ? "" : product.unit);
-        holder.barcode.setText(product.barcode);
+        holder.barcode.setText(product.barcode.length() == 0 ? "No barcode" : product.barcode);
         holder.stock.setText(Totals.quantityWithUnit(product.qty, product.unit));
         holder.stock.setVisibility(View.VISIBLE);
         if (product.qty <= 0) {
@@ -215,7 +215,7 @@ class ProductAdapter extends BaseAdapter {
         priceRow.addView(h.unit);
         body.addView(priceRow);
 
-        h.barcode = Theme.text(context, "", 8f, Theme.MUTED_LIGHT, false);
+        h.barcode = Theme.text(context, "", 8.5f, Theme.MUTED, false);
         LinearLayout.LayoutParams barcodeLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         barcodeLp.topMargin = Theme.dp(context, 2);
         body.addView(h.barcode, barcodeLp);
