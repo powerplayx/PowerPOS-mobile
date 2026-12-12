@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.21.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.21 (versionCode 10021)
-**SHA-256:** `29537CC2F6DD7D67376E2E7518AA215B0031981097BA42344E2BBD123D7BB5B4`
+**APK:** [PowerPOS-mobile-1.0.22.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.22 (versionCode 10022)
+**SHA-256:** `DD6B81629F3A5199A82EA05A875C396B7934EFD0D9BDCD182268AA4C54852C88`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.21.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.22.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -27,7 +27,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Login** — the sign-in screen shows the installed app version.
 - **Register** — two-column product grid with photos, category chips, search and barcode entry. Add an item with one tap on its **+** button or a double-tap on its picture. Supports portrait and landscape; the grid expands to 3 or 4 columns on wider screens.
 - **Price tiers** — tap **Selling at Price 1** to switch between Price 1, 2 and 3.
-- **Landscape sidebar** — in landscape the PHP-style left menu is docked beside the register; collapse it to an icon rail with the arrow or topbar menu.
+- **Landscape layout** — wide landscape screens show the PHP-style left menu, product grid and a fixed current-order panel; collapse the menu to an icon rail with the arrow or topbar menu.
 - **Step colours** — Hold and Order more are blue, Print is purple, Charge is orange, Complete sale is green and Cancel is red.
 - **Order log** — Administrators and Managers can review recent item removals and cleared bills in the drawer.
 - **Cart** — change quantities, remove lines, add a discount, see subtotal, service charge, VAT and total. Every line shows its order date and time.

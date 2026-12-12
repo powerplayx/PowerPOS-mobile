@@ -26,6 +26,7 @@ import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.json.JSONArray;
@@ -80,6 +81,11 @@ public class MainActivity extends Activity {
     private TextView sideNavCollapse;
     private boolean sideNavCollapsed;
     private boolean landscapeLayout;
+    private boolean landscapeWide;
+    private LinearLayout landscapeCartList;
+    private TextView landscapeCartCount;
+    private TextView landscapeCartTotal;
+    private TextView landscapeChargeBtn;
     private final List<TextView> sideNavLabels = new ArrayList<TextView>();
     private ImportDialog activeImport;
 
@@ -360,6 +366,13 @@ public class MainActivity extends Activity {
     private void showMain() {
         if (shop == null) shop = repo.getShop();
         landscapeLayout = isLandscape();
+        landscapeWide = landscapeLayout && getResources().getConfiguration().screenWidthDp >= 900;
+        if (!landscapeWide) {
+            landscapeCartList = null;
+            landscapeCartCount = null;
+            landscapeCartTotal = null;
+            landscapeChargeBtn = null;
+        }
         screenRoot = new FrameLayout(this);
         LinearLayout root = Theme.column(this);
         root.setBackgroundColor(Theme.BG);
@@ -718,6 +731,7 @@ public class MainActivity extends Activity {
     private int gridColumns() {
         int widthDp = getResources().getConfiguration().screenWidthDp;
         if (landscapeLayout && sideNav != null && !sideNavCollapsed) widthDp -= 210;
+        if (landscapeWide) widthDp -= 300;
         if (widthDp >= 900) return 4;
         if (widthDp >= 600) return 3;
         return 2;
@@ -811,6 +825,15 @@ public class MainActivity extends Activity {
         gridWrap.addView(empty, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(gridWrap, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        if (landscapeWide) {
+            cartBar = null;
+            LinearLayout shell = Theme.row(this);
+            shell.addView(root, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            shell.addView(buildLandscapeCartPanel(), new LinearLayout.LayoutParams(
+                    Theme.dp(this, 300), ViewGroup.LayoutParams.MATCH_PARENT));
+            return shell;
+        }
+
         cartBar = Theme.row(this);
         cartBar.setBackgroundColor(Theme.SURFACE);
         cartBar.setElevation(Theme.dp(this, 8));
@@ -828,6 +851,146 @@ public class MainActivity extends Activity {
         cartBar.addView(viewOrder, new LinearLayout.LayoutParams(Theme.dp(this, 150), Theme.dp(this, 44)));
         root.addView(cartBar);
         return root;
+    }
+
+    private View buildLandscapeCartPanel() {
+        LinearLayout panel = Theme.column(this);
+        panel.setBackgroundColor(Theme.SURFACE);
+        panel.setElevation(Theme.dp(this, 3));
+        panel.setPadding(Theme.dp(this, 12), Theme.dp(this, 10), Theme.dp(this, 12), Theme.dp(this, 10));
+
+        LinearLayout header = Theme.row(this);
+        TextView title = Theme.text(this, "Current order", 14f, Theme.INK, true);
+        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView viewAll = Theme.text(this, "View", 9f, Theme.BRAND, true);
+        viewAll.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openCart(); }
+        });
+        header.addView(viewAll, new LinearLayout.LayoutParams(Theme.dp(this, 42), Theme.dp(this, 30)));
+        panel.addView(header);
+
+        landscapeCartCount = Theme.text(this, "No items yet", 8.5f, Theme.MUTED, false);
+        LinearLayout.LayoutParams countLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        countLp.topMargin = Theme.dp(this, 2);
+        panel.addView(landscapeCartCount, countLp);
+
+        landscapeCartList = Theme.column(this);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(landscapeCartList);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        scrollLp.topMargin = Theme.dp(this, 6);
+        panel.addView(scroll, scrollLp);
+
+        landscapeCartTotal = Theme.text(this, Totals.money(0, shop == null ? "\u0E3F" : shop.currencySymbol),
+                21f, Theme.INK, true);
+        landscapeCartTotal.setGravity(Gravity.RIGHT);
+        LinearLayout totalRow = Theme.row(this);
+        TextView totalLabel = Theme.text(this, "Total", 11f, Theme.MUTED, true);
+        totalRow.addView(totalLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        totalRow.addView(landscapeCartTotal);
+        LinearLayout.LayoutParams totalLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        totalLp.topMargin = Theme.dp(this, 8);
+        panel.addView(totalRow, totalLp);
+
+        LinearLayout buttons = Theme.row(this);
+        LinearLayout.LayoutParams buttonLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(this, 44));
+        buttonLp.topMargin = Theme.dp(this, 8);
+        TextView hold = Theme.infoButton(this, "Hold");
+        hold.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (cart.isEmpty()) { Ui.toast(MainActivity.this, "Add at least one product first."); return; }
+                holdBill(new ArrayList<CartLine>(cart), cartDiscount);
+            }
+        });
+        TextView charge = Theme.primaryButton(this, "Charge");
+        landscapeChargeBtn = charge;
+        charge.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (cart.isEmpty()) { Ui.toast(MainActivity.this, "Add at least one product first."); return; }
+                checkout(new ArrayList<CartLine>(cart), cartDiscount);
+            }
+        });
+        LinearLayout.LayoutParams holdLp = new LinearLayout.LayoutParams(0, Theme.dp(this, 44), 0.85f);
+        holdLp.rightMargin = Theme.dp(this, 7);
+        buttons.addView(hold, holdLp);
+        buttons.addView(charge, new LinearLayout.LayoutParams(0, Theme.dp(this, 44), 1.35f));
+        panel.addView(buttons, buttonLp);
+
+        refreshLandscapeCart();
+        return panel;
+    }
+
+    private void refreshLandscapeCart() {
+        if (landscapeCartList == null) return;
+        landscapeCartList.removeAllViews();
+        int count = 0;
+        for (CartLine line : cart) count += (int) Math.ceil(line.qty);
+        if (landscapeCartCount != null) {
+            landscapeCartCount.setText(count == 0
+                    ? "No items yet"
+                    : cart.size() + " line" + (cart.size() == 1 ? "" : "s") + "  |  " + count + " item" + (count == 1 ? "" : "s"));
+        }
+        if (cart.isEmpty()) {
+            TextView empty = Theme.text(this, "Your order is empty.\nTap a product to add it.", 10f, Theme.MUTED, false);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(0, Theme.dp(this, 24), 0, 0);
+            landscapeCartList.addView(empty, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            for (final CartLine line : cart) {
+                LinearLayout row = Theme.row(this);
+                row.setPadding(0, Theme.dp(this, 6), 0, Theme.dp(this, 6));
+
+                LinearLayout info = Theme.column(this);
+                TextView name = Theme.text(this, line.product.description, 10.5f, Theme.INK, true);
+                name.setMaxLines(2);
+                info.addView(name);
+                TextView detail = Theme.text(this,
+                        Totals.quantityWithUnit(line.qty, line.product.unit) + " x "
+                                + Totals.money(line.product.priceForTier(user.priceTier), shop.currencySymbol),
+                        8f, Theme.MUTED, false);
+                info.addView(detail);
+                String ordered = OrderGroups.dateTimeLabel(line.orderedAt);
+                if (ordered.length() > 0) {
+                    info.addView(Theme.text(this, ordered, 7.5f, Theme.MUTED, false));
+                }
+                row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                TextView total = Theme.text(this,
+                        Totals.money(line.lineTotal(user.priceTier), shop.currencySymbol), 9.5f, Theme.INK, true);
+                row.addView(total, new LinearLayout.LayoutParams(Theme.dp(this, 62), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                TextView remove = Theme.text(this, "\u00D7", 14f, Theme.MUTED, false);
+                remove.setGravity(Gravity.CENTER);
+                remove.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        try { repo.logOrderEvent(shop.id, user.id, line, "item_removed"); }
+                        catch (Exception ex) { Ui.toast(MainActivity.this, "Could not write delete log"); return; }
+                        cart.remove(line);
+                        updateCartBar();
+                    }
+                });
+                row.addView(remove, new LinearLayout.LayoutParams(Theme.dp(this, 26), Theme.dp(this, 34)));
+                landscapeCartList.addView(row);
+                landscapeCartList.addView(Theme.divider(this, Theme.LINE));
+            }
+        }
+
+        OrderTotals totals = Totals.compute(
+                Totals.subtotal(cart, user == null ? 1 : user.priceTier),
+                Math.min(cartDiscount, Totals.subtotal(cart, user == null ? 1 : user.priceTier)),
+                shop.serviceChargePercent, shop.vatPercent);
+        if (landscapeCartTotal != null) {
+            landscapeCartTotal.setText(Totals.money(totals.total, shop.currencySymbol));
+        }
+        if (landscapeChargeBtn != null) {
+            landscapeChargeBtn.setText("Charge " + Totals.money(totals.total, shop.currencySymbol));
+        }
     }
 
     private void chooseTier() {
@@ -961,7 +1124,6 @@ public class MainActivity extends Activity {
         animator.start();
     }
     private void updateCartBar() {
-        if (cartItems == null || cartTotal == null) return;
         if (cart.isEmpty()) {
             activeOrderNote = "";
             refreshTopNote();
@@ -973,8 +1135,11 @@ public class MainActivity extends Activity {
             count += (int) Math.ceil(line.qty);
             total += line.lineTotal(tier);
         }
-        cartItems.setText(count + " item" + (count == 1 ? "" : "s"));
-        cartTotal.setText(Totals.money(Totals.round2(total), shop == null ? "\u0E3F" : shop.currencySymbol));
+        if (cartItems != null && cartTotal != null) {
+            cartItems.setText(count + " item" + (count == 1 ? "" : "s"));
+            cartTotal.setText(Totals.money(Totals.round2(total), shop == null ? "\u0E3F" : shop.currencySymbol));
+        }
+        refreshLandscapeCart();
     }
 
     private void openCart() {
