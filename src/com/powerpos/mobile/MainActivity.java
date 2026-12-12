@@ -75,6 +75,12 @@ public class MainActivity extends Activity {
     private long lastAddedProductId;
     private View registerView;
     private View drawer;
+    private LinearLayout sideNav;
+    private TextView sideNavBrand;
+    private TextView sideNavCollapse;
+    private boolean sideNavCollapsed;
+    private boolean landscapeLayout;
+    private final List<TextView> sideNavLabels = new ArrayList<TextView>();
     private ImportDialog activeImport;
 
     private final List<Product> products = new ArrayList<Product>();
@@ -353,6 +359,7 @@ public class MainActivity extends Activity {
 
     private void showMain() {
         if (shop == null) shop = repo.getShop();
+        landscapeLayout = isLandscape();
         screenRoot = new FrameLayout(this);
         LinearLayout root = Theme.column(this);
         root.setBackgroundColor(Theme.BG);
@@ -364,7 +371,10 @@ public class MainActivity extends Activity {
         TextView menu = Theme.text(this, "\u2261", 24f, Theme.INK, false);
         menu.setGravity(Gravity.CENTER);
         menu.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { openDrawer(); }
+            @Override public void onClick(View v) {
+                if (landscapeLayout) toggleSideNav();
+                else openDrawer();
+            }
         });
         bar.addView(menu, new LinearLayout.LayoutParams(Theme.dp(this, 42), Theme.dp(this, 46)));
 
@@ -415,10 +425,27 @@ public class MainActivity extends Activity {
         pendingLp.rightMargin = Theme.dp(this, 4);
         bar.addView(pendingWrap, pendingLp);
         bar.addView(topStats, new LinearLayout.LayoutParams(Theme.dp(this, 68), ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(bar);
 
         content = new FrameLayout(this);
-        root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        if (landscapeLayout) {
+            sideNav = buildSideNav();
+            LinearLayout shell = Theme.row(this);
+            shell.addView(sideNav, new LinearLayout.LayoutParams(
+                    Theme.dp(this, sideNavCollapsed ? 64 : 210), ViewGroup.LayoutParams.MATCH_PARENT));
+            LinearLayout mainColumn = Theme.column(this);
+            mainColumn.addView(bar, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            mainColumn.addView(content, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            shell.addView(mainColumn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            root.addView(shell, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        } else {
+            sideNav = null;
+            root.addView(bar, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(content, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        }
         screenRoot.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(screenRoot);
         showRegister();
@@ -559,6 +586,126 @@ public class MainActivity extends Activity {
         return parts;
     }
 
+    private boolean isLandscape() {
+        return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    private LinearLayout buildSideNav() {
+        sideNavLabels.clear();
+        LinearLayout panel = Theme.column(this);
+        panel.setBackgroundColor(Theme.NAVY);
+        panel.setPadding(Theme.dp(this, 7), Theme.dp(this, 8), Theme.dp(this, 7), Theme.dp(this, 8));
+
+        LinearLayout head = Theme.row(this);
+        head.setPadding(Theme.dp(this, 4), Theme.dp(this, 4), Theme.dp(this, 2), Theme.dp(this, 12));
+        sideNavBrand = Theme.text(this, "PowerPOS", 13f, Color.WHITE, true);
+        sideNavBrand.setSingleLine(true);
+        sideNavBrand.setVisibility(sideNavCollapsed ? View.GONE : View.VISIBLE);
+        sideNavLabels.add(sideNavBrand);
+        head.addView(sideNavBrand, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        sideNavCollapse = Theme.text(this, sideNavCollapsed ? "\u00BB" : "\u00AB", 19f, Color.WHITE, false);
+        sideNavCollapse.setGravity(Gravity.CENTER);
+        sideNavCollapse.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setSideNavCollapsed(!sideNavCollapsed); }
+        });
+        head.addView(sideNavCollapse, new LinearLayout.LayoutParams(Theme.dp(this, 32), Theme.dp(this, 34)));
+        panel.addView(head);
+
+        addSideNavItem(panel, "\u2302", "Register", true, -1, new Runnable() {
+            @Override public void run() { showRegister(); }
+        });
+        addSideNavItem(panel, "\u21E7", "Import photos", false, -1, new Runnable() {
+            @Override public void run() { openImport(); }
+        });
+        addSideNavItem(panel, "\u25A4", "Sales", false, -1, new Runnable() {
+            @Override public void run() { openSales(); }
+        });
+        addSideNavItem(panel, "\u25A6", "Products", false, -1, new Runnable() {
+            @Override public void run() { openProducts(); }
+        });
+        addSideNavItem(panel, "\u25C8", "Categories", false, -1, new Runnable() {
+            @Override public void run() { openCategories(); }
+        });
+        addSideNavItem(panel, "\u25A5", "Reports", false, -1, new Runnable() {
+            @Override public void run() { openReports(); }
+        });
+        int pending = repo.getDayStats(shop.id).pendingCount;
+        addSideNavItem(panel, "\u23F3", "Pending bills", false, pending, new Runnable() {
+            @Override public void run() { openPending(); }
+        });
+        if (user != null && user.canManage()) {
+            addSideNavItem(panel, "L", "Order log", false, -1, new Runnable() {
+                @Override public void run() { OrderLogDialog.show(MainActivity.this, repo, shop, user); }
+            });
+        }
+        addSideNavItem(panel, Theme.isDark() ? "\u2600" : "\u263E", Theme.isDark() ? "Light theme" : "Dark theme", false, -1, new Runnable() {
+            @Override public void run() { toggleTheme(); }
+        });
+        addSideNavItem(panel, "\u2699", "Shop settings", false, -1, new Runnable() {
+            @Override public void run() { openSettings(); }
+        });
+
+        View spacer = new View(this);
+        panel.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
+        addSideNavItem(panel, "\u23FB", "Sign out", false, -1, new Runnable() {
+            @Override public void run() { logout(); }
+        });
+        return panel;
+    }
+
+    private void addSideNavItem(LinearLayout panel, String icon, String label, boolean active,
+                                int badge, final Runnable action) {
+        LinearLayout row = Theme.row(this);
+        row.setPadding(Theme.dp(this, 6), Theme.dp(this, 9), Theme.dp(this, 6), Theme.dp(this, 9));
+        row.setBackground(active ? Theme.background(Color.argb(36, 255, 90, 42), 10, this)
+                : Theme.background(Color.TRANSPARENT, 10, this));
+
+        TextView iconView = Theme.text(this, icon, 13f, active ? Theme.BRAND : Color.rgb(150, 172, 188), false);
+        iconView.setGravity(Gravity.CENTER);
+        row.addView(iconView, new LinearLayout.LayoutParams(Theme.dp(this, 28), Theme.dp(this, 30)));
+
+        TextView text = Theme.text(this, label, 10.5f, active ? Color.WHITE : Color.rgb(196, 210, 220), active);
+        text.setSingleLine(true);
+        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text.setVisibility(sideNavCollapsed ? View.GONE : View.VISIBLE);
+        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        sideNavLabels.add(text);
+
+        if (badge > 0) {
+            TextView badgeView = Theme.text(this, badge > 99 ? "99+" : String.valueOf(badge), 8f, Color.WHITE, true);
+            badgeView.setGravity(Gravity.CENTER);
+            badgeView.setBackground(Theme.background(Theme.BRAND, 9, this));
+            row.addView(badgeView, new LinearLayout.LayoutParams(Theme.dp(this, 22), Theme.dp(this, 20)));
+        }
+
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { action.run(); }
+        });
+        panel.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void setSideNavCollapsed(boolean collapsed) {
+        sideNavCollapsed = collapsed;
+        if (sideNav == null) return;
+        ViewGroup.LayoutParams lp = sideNav.getLayoutParams();
+        if (lp != null) {
+            lp.width = Theme.dp(this, collapsed ? 64 : 210);
+            sideNav.setLayoutParams(lp);
+        }
+        for (TextView label : sideNavLabels) {
+            label.setVisibility(collapsed ? View.GONE : View.VISIBLE);
+        }
+        if (sideNavCollapse != null) sideNavCollapse.setText(collapsed ? "\u00BB" : "\u00AB");
+        if (grid != null) {
+            grid.setNumColumns(gridColumns());
+            grid.requestLayout();
+        }
+    }
+
+    private void toggleSideNav() {
+        setSideNavCollapsed(!sideNavCollapsed);
+    }
+
     private void showRegister() {
         if (content == null) return;
         content.removeAllViews();
@@ -570,6 +717,7 @@ public class MainActivity extends Activity {
 
     private int gridColumns() {
         int widthDp = getResources().getConfiguration().screenWidthDp;
+        if (landscapeLayout && sideNav != null && !sideNavCollapsed) widthDp -= 210;
         if (widthDp >= 900) return 4;
         if (widthDp >= 600) return 3;
         return 2;
@@ -577,6 +725,14 @@ public class MainActivity extends Activity {
 
     @Override public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        boolean nowLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        if (nowLandscape != landscapeLayout) {
+            landscapeLayout = nowLandscape;
+            if (user == null) return;
+            registerView = null;
+            showMain();
+            return;
+        }
         if (grid != null) {
             grid.setNumColumns(gridColumns());
             grid.requestLayout();
