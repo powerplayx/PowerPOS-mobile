@@ -366,7 +366,7 @@ public class MainActivity extends Activity {
     private void showMain() {
         if (shop == null) shop = repo.getShop();
         landscapeLayout = isLandscape();
-        landscapeWide = landscapeLayout && getResources().getConfiguration().screenWidthDp >= 900;
+        landscapeWide = landscapeLayout && getResources().getConfiguration().screenWidthDp >= 800;
         if (!landscapeWide) {
             landscapeCartList = null;
             landscapeCartCount = null;
