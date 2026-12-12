@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
     private TextView topTitle;
     private TextView topNote;
     private TextView topStats;
+    private TextView topTheme;
     private TextView topPendingBadge;
     private LinearLayout chipsRow;
     private GridView grid;
@@ -438,7 +439,18 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams pendingLp = new LinearLayout.LayoutParams(Theme.dp(this, 38), Theme.dp(this, 42));
         pendingLp.rightMargin = Theme.dp(this, 4);
         bar.addView(pendingWrap, pendingLp);
-        bar.addView(topStats, new LinearLayout.LayoutParams(Theme.dp(this, 68), ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.addView(topStats, new LinearLayout.LayoutParams(Theme.dp(this, 60), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        topTheme = Theme.text(this, Theme.isDark() ? "\u2600" : "\u263E", 15f, Theme.BRAND, true);
+        topTheme.setGravity(Gravity.CENTER);
+        topTheme.setBackground(Theme.background(Theme.BRAND_SOFT, 10, this));
+        topTheme.setContentDescription(Theme.isDark() ? "Switch to light theme" : "Switch to dark theme");
+        topTheme.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { toggleTheme(); }
+        });
+        LinearLayout.LayoutParams topThemeLp = new LinearLayout.LayoutParams(Theme.dp(this, 30), Theme.dp(this, 36));
+        topThemeLp.leftMargin = Theme.dp(this, 2);
+        bar.addView(topTheme, topThemeLp);
 
         content = new FrameLayout(this);
         if (landscapeLayout) {
@@ -652,9 +664,6 @@ public class MainActivity extends Activity {
                 @Override public void run() { OrderLogDialog.show(MainActivity.this, repo, shop, user); }
             });
         }
-        addSideNavItem(panel, Theme.isDark() ? "\u2600" : "\u263E", Theme.isDark() ? "Light theme" : "Dark theme", false, -1, new Runnable() {
-            @Override public void run() { toggleTheme(); }
-        });
         addSideNavItem(panel, "\u2699", "Shop settings", false, -1, new Runnable() {
             @Override public void run() { openSettings(); }
         });
@@ -1369,9 +1378,6 @@ public class MainActivity extends Activity {
                 @Override public void run() { closeDrawer(); OrderLogDialog.show(MainActivity.this, repo, shop, user); }
             });
         }
-        addNav(panel, Theme.isDark() ? "\u2600" : "\u263E", Theme.isDark() ? "Light theme" : "Dark theme", false, -1, new Runnable() {
-            @Override public void run() { toggleTheme(); }
-        });
         addNav(panel, "\u2699", "Shop settings", false, -1, new Runnable() {
             @Override public void run() { closeDrawer(); openSettings(); }
         });
