@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.24.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.24 (versionCode 10024)
-**SHA-256:** `14CA857ACC1660DB56572780CF8EF6DE8EF04D8E73CE7348C60C68647DEAF4FD`
+**APK:** [PowerPOS-mobile-1.0.25.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.25 (versionCode 10025)
+**SHA-256:** `AEEADBA68E0C3429B79160813ADB0DDC8E4DC248EC45D85C476A02F56F3C65B5`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.24.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.25.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -27,6 +27,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Login** — the sign-in screen shows the installed app version.
 - **Register** — two-column product grid with photos, category chips, search and barcode entry. Add an item with one tap on its **+** button or a double-tap on its picture. Supports portrait and landscape; the grid expands to 3 or 4 columns on wider screens.
 - **Price tiers** — tap **Selling at Price 1** to switch between Price 1, 2 and 3.
+- **Portrait cart** — the bottom View order button shows a cart icon and the current total.
 - **Landscape layout** — wide landscape screens show the PHP-style left menu, product grid and a fixed current-order panel; collapse the menu to an icon rail with the arrow or topbar menu.
 - **Step colours** — Hold and Order more are blue, Print is purple, Charge is orange, Complete sale is green and Cancel is red.
 - **Order log** — Administrators and Managers can review recent item removals and cleared bills in the drawer.

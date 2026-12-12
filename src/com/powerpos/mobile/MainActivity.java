@@ -71,6 +71,7 @@ public class MainActivity extends Activity {
     private EditText search;
     private TextView cartItems;
     private TextView cartTotal;
+    private TextView cartViewButton;
     private LinearLayout cartBar;
     private TextView tierButton;
     private long lastAddedProductId;
@@ -841,14 +842,18 @@ public class MainActivity extends Activity {
         LinearLayout cartInfo = Theme.column(this);
         cartItems = Theme.text(this, "0 items", 9f, Theme.MUTED, false);
         cartTotal = Theme.text(this, "\u0E3F0.00", 16f, Theme.INK, true);
+        cartTotal.setVisibility(View.GONE);
         cartInfo.addView(cartItems);
-        cartInfo.addView(cartTotal);
         cartBar.addView(cartInfo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView viewOrder = Theme.primaryButton(this, "View order");
-        viewOrder.setOnClickListener(new View.OnClickListener() {
+        cartViewButton = Theme.primaryButton(this, "\uD83D\uDED2  \u0E3F0.00");
+        cartViewButton.setTextSize(12f);
+        cartViewButton.setSingleLine(true);
+        cartViewButton.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        cartViewButton.setContentDescription("View order");
+        cartViewButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openCart(); }
         });
-        cartBar.addView(viewOrder, new LinearLayout.LayoutParams(Theme.dp(this, 150), Theme.dp(this, 44)));
+        cartBar.addView(cartViewButton, new LinearLayout.LayoutParams(Theme.dp(this, 164), Theme.dp(this, 44)));
         root.addView(cartBar);
         return root;
     }
@@ -1156,6 +1161,10 @@ public class MainActivity extends Activity {
         if (cartItems != null && cartTotal != null) {
             cartItems.setText(count + " item" + (count == 1 ? "" : "s"));
             cartTotal.setText(Totals.money(Totals.round2(total), shop == null ? "\u0E3F" : shop.currencySymbol));
+        }
+        if (cartViewButton != null) {
+            cartViewButton.setText("\uD83D\uDED2  "
+                    + Totals.money(Totals.round2(total), shop == null ? "\u0E3F" : shop.currencySymbol));
         }
         refreshLandscapeCart();
     }
