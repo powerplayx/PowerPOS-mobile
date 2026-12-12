@@ -427,30 +427,31 @@ public class MainActivity extends Activity {
         pendingWrap.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openPending(); }
         });
-        TextView pendingIcon = Theme.text(this, "\u23F3", 16f, Theme.BRAND, true);
+        TextView pendingIcon = Theme.text(this, "\u23F3", 18f, Theme.BRAND, true);
         pendingIcon.setGravity(Gravity.CENTER);
-        pendingIcon.setBackground(Theme.background(Theme.BRAND_SOFT, 10, this));
+        pendingIcon.setBackground(Theme.background(Theme.BRAND_SOFT, 12, this));
         pendingWrap.addView(pendingIcon, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         topPendingBadge = Theme.text(this, "", 8f, Color.WHITE, true);
         topPendingBadge.setGravity(Gravity.CENTER);
-        topPendingBadge.setBackground(Theme.background(Theme.BRAND, 9, this));
+        topPendingBadge.setBackground(Theme.background(Theme.BRAND, 10, this));
         topPendingBadge.setVisibility(View.GONE);
-        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(Theme.dp(this, 18), Theme.dp(this, 18), Gravity.TOP | Gravity.RIGHT);
+        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(Theme.dp(this, 20), Theme.dp(this, 20), Gravity.TOP | Gravity.RIGHT);
         badgeLp.setMargins(0, 0, 1, 0);
         pendingWrap.addView(topPendingBadge, badgeLp);
-        LinearLayout.LayoutParams pendingLp = new LinearLayout.LayoutParams(Theme.dp(this, 38), Theme.dp(this, 42));
+        bar.addView(topStats, new LinearLayout.LayoutParams(Theme.dp(this, 52), ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams pendingLp = new LinearLayout.LayoutParams(Theme.dp(this, 48), Theme.dp(this, 48));
+        pendingLp.leftMargin = Theme.dp(this, 3);
         pendingLp.rightMargin = Theme.dp(this, 4);
         bar.addView(pendingWrap, pendingLp);
-        bar.addView(topStats, new LinearLayout.LayoutParams(Theme.dp(this, 60), ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        topTheme = Theme.text(this, Theme.isDark() ? "\u2600" : "\u263E", 15f, Theme.BRAND, true);
+        topTheme = Theme.text(this, Theme.isDark() ? "\u2600" : "\u263E", 19f, Theme.BRAND, true);
         topTheme.setGravity(Gravity.CENTER);
-        topTheme.setBackground(Theme.background(Theme.BRAND_SOFT, 10, this));
+        topTheme.setBackground(Theme.background(Theme.BRAND_SOFT, 12, this));
         topTheme.setContentDescription(Theme.isDark() ? "Switch to light theme" : "Switch to dark theme");
         topTheme.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { toggleTheme(); }
         });
-        LinearLayout.LayoutParams topThemeLp = new LinearLayout.LayoutParams(Theme.dp(this, 30), Theme.dp(this, 36));
+        LinearLayout.LayoutParams topThemeLp = new LinearLayout.LayoutParams(Theme.dp(this, 44), Theme.dp(this, 44));
         topThemeLp.leftMargin = Theme.dp(this, 2);
         bar.addView(topTheme, topThemeLp);
 
