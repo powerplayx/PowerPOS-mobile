@@ -1101,6 +1101,31 @@ class Repo {
         result.lineTotals.clear(); result.lineTotals.addAll(totals);
     }
 
+    List<OrderEvent> getOrderEvents(long shopId, int limit) {
+        List<OrderEvent> events = new ArrayList<OrderEvent>();
+        Cursor c = db.rawQuery(
+                "SELECT oe.*, u.full_name AS cashier_name FROM order_events oe " +
+                "LEFT JOIN users u ON u.id = oe.user_id WHERE oe.shop_id = ? " +
+                "ORDER BY oe.created_at DESC, oe.id DESC LIMIT ?",
+                new String[] { String.valueOf(shopId), String.valueOf(limit) });
+        try {
+            while (c.moveToNext()) {
+                OrderEvent event = new OrderEvent();
+                event.id = c.getLong(c.getColumnIndexOrThrow("id"));
+                event.cashierName = str(c, "cashier_name");
+                event.productName = str(c, "product_name");
+                event.qty = num(c, "qty");
+                event.action = str(c, "action");
+                event.orderStartedAt = str(c, "order_started_at");
+                event.createdAt = str(c, "created_at");
+                events.add(event);
+            }
+        } finally {
+            c.close();
+        }
+        return events;
+    }
+
     void logOrderEvent(long shopId, long userId, CartLine line, String action) {
         if (line == null || line.product == null) return;
         String started = line.orderedAt > 0

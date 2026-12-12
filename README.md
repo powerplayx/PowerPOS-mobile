@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.17.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.17 (versionCode 10017)
-**SHA-256:** `E77C8C5BFA37F6C17A3FEEDD649E59FBD3609B93EFAC961EFB6B454EC1DBC253`
+**APK:** [PowerPOS-mobile-1.0.18.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.18 (versionCode 10018)
+**SHA-256:** `8C19D72633A7242DF3803AB8EC7C55EF24AF04241004E7065358BBAB74535AFC`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.17.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.18.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -27,6 +27,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Login** — the sign-in screen shows the installed app version.
 - **Register** — two-column product grid with photos, category chips, search and barcode entry. Add an item with one tap on its **+** button or a double-tap on its picture. Supports portrait and landscape; the grid expands to 3 or 4 columns on wider screens.
 - **Price tiers** — tap **Selling at Price 1** to switch between Price 1, 2 and 3.
+- **Order log** — Administrators and Managers can review recent item removals and cleared bills in the drawer.
 - **Cart** — change quantities, remove lines, add a discount, see subtotal, service charge, VAT and total. Every line shows its order date and time.
 - **Resumed bills** — quantities are fixed after a held bill is resumed; cashiers can still remove a line or clear the whole bill. Each removal and clear is written to the order log.
 - **Added-item feedback** — the cart summary flashes when an item is added, and the new line blinks when you open the order list.

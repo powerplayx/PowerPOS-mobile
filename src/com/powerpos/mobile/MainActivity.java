@@ -1016,6 +1016,11 @@ public class MainActivity extends Activity {
         addNav(panel, "P", "Pending bills", false, stats.pendingCount, new Runnable() {
             @Override public void run() { closeDrawer(); openPending(); }
         });
+        if (user != null && user.canManage()) {
+            addNav(panel, "L", "Order log", false, -1, new Runnable() {
+                @Override public void run() { closeDrawer(); OrderLogDialog.show(MainActivity.this, repo, shop, user); }
+            });
+        }
         addNav(panel, Theme.isDark() ? "\u2600" : "\u263E", Theme.isDark() ? "Light theme" : "Dark theme", false, -1, new Runnable() {
             @Override public void run() { toggleTheme(); }
         });

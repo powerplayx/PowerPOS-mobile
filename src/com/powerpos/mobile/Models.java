@@ -235,3 +235,13 @@ class ImportOutcome {
     String filename = "";
     String message = "";
 }
+
+class OrderEvent {
+    long id;
+    String cashierName = "";
+    String productName = "";
+    double qty;
+    String action = "";
+    String orderStartedAt = "";
+    String createdAt = "";
+}
