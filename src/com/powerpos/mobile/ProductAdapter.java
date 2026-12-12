@@ -102,6 +102,14 @@ class ProductAdapter extends BaseAdapter {
         holder.price.setText(Totals.money(product.priceForTier(tier), "\u0E3F"));
         holder.unit.setText(product.unit == null ? "" : product.unit);
         holder.barcode.setText(product.barcode.length() == 0 ? "No barcode" : product.barcode);
+        Bitmap bars = BarcodeRenderer.code128(product.barcode, 600, 100);
+        if (bars != null) {
+            holder.barcodeImage.setImageBitmap(bars);
+            holder.barcodeImage.setVisibility(View.VISIBLE);
+        } else {
+            holder.barcodeImage.setImageDrawable(null);
+            holder.barcodeImage.setVisibility(View.GONE);
+        }
         holder.stock.setText(Totals.quantityWithUnit(product.qty, product.unit));
         holder.stock.setVisibility(View.VISIBLE);
         if (product.qty <= 0) {
@@ -215,9 +223,18 @@ class ProductAdapter extends BaseAdapter {
         priceRow.addView(h.unit);
         body.addView(priceRow);
 
-        h.barcode = Theme.text(context, "", 8.5f, Theme.MUTED, false);
+        h.barcodeImage = new ImageView(context);
+        h.barcodeImage.setScaleType(ImageView.ScaleType.FIT_XY);
+        h.barcodeImage.setBackgroundColor(Color.WHITE);
+        LinearLayout.LayoutParams barsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(context, 28));
+        barsLp.topMargin = Theme.dp(context, 4);
+        body.addView(h.barcodeImage, barsLp);
+        h.barcode = Theme.text(context, "", 7.5f, Theme.MUTED, false);
+        h.barcode.setGravity(Gravity.CENTER);
+        h.barcode.setSingleLine(true);
+        h.barcode.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         LinearLayout.LayoutParams barcodeLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        barcodeLp.topMargin = Theme.dp(context, 2);
+        barcodeLp.topMargin = Theme.dp(context, 1);
         body.addView(h.barcode, barcodeLp);
         h.root.addView(body);
         return h;
@@ -231,6 +248,7 @@ class ProductAdapter extends BaseAdapter {
         TextView price;
         TextView unit;
         TextView barcode;
+        ImageView barcodeImage;
         TextView stock;
         Product product;
     }

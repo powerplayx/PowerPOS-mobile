@@ -11,13 +11,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.EncodeHintType;
-import com.google.zxing.common.BitMatrix;
-import com.google.zxing.oned.Code128Writer;
 
-import java.util.EnumMap;
-import java.util.Map;
 
 /** Expanded product view with a large picture and readable barcode. */
 final class ProductZoomDialog {
@@ -76,7 +70,7 @@ final class ProductZoomDialog {
         sheet.body.addView(barcode, barcodeLp);
 
         if (code.length() > 0) {
-            Bitmap bars = barcodeBitmap(code);
+            Bitmap bars = BarcodeRenderer.code128(code, 900, 180);
             if (bars != null) {
                 ImageView barcodeImage = new ImageView(activity);
                 barcodeImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -101,24 +95,4 @@ final class ProductZoomDialog {
         sheet.show();
     }
 
-    private static Bitmap barcodeBitmap(String value) {
-        try {
-            Map<EncodeHintType, Object> hints = new EnumMap<EncodeHintType, Object>(EncodeHintType.class);
-            hints.put(EncodeHintType.MARGIN, 8);
-            BitMatrix matrix = new Code128Writer().encode(
-                    value, BarcodeFormat.CODE_128, 900, 180, hints);
-            int width = matrix.getWidth();
-            int height = matrix.getHeight();
-            int[] pixels = new int[width * height];
-            for (int y = 0; y < height; y++) {
-                int row = y * width;
-                for (int x = 0; x < width; x++) {
-                    pixels[row + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
-                }
-            }
-            return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888);
-        } catch (Exception ex) {
-            return null;
-        }
-    }
 }

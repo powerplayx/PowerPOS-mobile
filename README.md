@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.32.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.32 (versionCode 10032)
-**SHA-256:** `DAE65B3522D2874D2E9D09F6107C8BA7F82FC45B4BB39CBB61FE9AD08BF18BCE`
+**APK:** [PowerPOS-mobile-1.0.33.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.33 (versionCode 10033)
+**SHA-256:** `F69E819652C1D28C859A4B0AD10C7BADEE0BC4EB69008CD20384CF9941C36D2E`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.32.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.33.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -27,6 +27,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Login** — the sign-in screen shows the installed app version.
 - **Register** — two-column product grid with photos, category chips, search and barcode entry. Add an item with one tap on its **+** button or a double-tap on its picture. Supports portrait and landscape; the grid expands to 3 or 4 columns on wider screens.
 - **Camera scanner** — the camera button beside the search box scans product barcodes and QR codes with the built-in camera, then adds the matching product to the order.
+- **Product cards** — each card shows the picture, stock badge, price, a scannable barcode graphic and its number, matching the desktop register layout.
 - **Product zoom** — tap the magnifier on any product card to open a large picture, price, stock, barcode text and a scannable barcode graphic.
 - **Price tiers** — tap **Selling at Price 1** to switch between Price 1, 2 and 3.
 - **Portrait cart** — the bottom View order button shows a cart icon and the current total.
