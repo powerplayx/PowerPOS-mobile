@@ -37,6 +37,11 @@ final class Theme {
     static int AMBER = Color.rgb(185, 120, 8);
     static int AMBER_SOFT = Color.rgb(250, 239, 219);
     static int BLUE = Color.rgb(45, 98, 183);
+    static int BLUE_SOFT = Color.rgb(237, 243, 253);
+    static int PURPLE = Color.rgb(124, 92, 214);
+    static int PURPLE_SOFT = Color.rgb(241, 237, 255);
+    static int RED = Color.rgb(199, 63, 68);
+    static int RED_SOFT = Color.rgb(253, 238, 239);
 
     private static Typeface regular;
     private static Typeface bold;
@@ -89,6 +94,11 @@ final class Theme {
             AMBER = Color.rgb(241, 183, 94);
             AMBER_SOFT = Color.rgb(52, 42, 23);
             BLUE = Color.rgb(107, 166, 255);
+            BLUE_SOFT = Color.rgb(16, 36, 60);
+            PURPLE = Color.rgb(196, 181, 253);
+            PURPLE_SOFT = Color.rgb(36, 27, 61);
+            RED = Color.rgb(255, 123, 131);
+            RED_SOFT = Color.rgb(53, 26, 30);
             NAVY = Color.rgb(12, 20, 29);
             NAVY_SOFT = Color.rgb(22, 36, 49);
         } else {
@@ -109,6 +119,11 @@ final class Theme {
             AMBER = Color.rgb(185, 120, 8);
             AMBER_SOFT = Color.rgb(250, 239, 219);
             BLUE = Color.rgb(45, 98, 183);
+            BLUE_SOFT = Color.rgb(237, 243, 253);
+            PURPLE = Color.rgb(124, 92, 214);
+            PURPLE_SOFT = Color.rgb(241, 237, 255);
+            RED = Color.rgb(199, 63, 68);
+            RED_SOFT = Color.rgb(253, 238, 239);
             NAVY = Color.rgb(16, 26, 37);
             NAVY_SOFT = Color.rgb(25, 39, 53);
         }
@@ -226,6 +241,31 @@ final class Theme {
         button.setBackground(ripple(SURFACE_SOFT, LINE, 10, context));
         button.setPadding(dp(context, 12), dp(context, 9), dp(context, 12), dp(context, 9));
         return button;
+    }
+
+    static TextView toneButton(Context context, String text, int fill, int textColor) {
+        TextView button = text(context, text, 11f, textColor, true);
+        button.setGravity(Gravity.CENTER);
+        button.setBackground(ripple(fill, fill, 12, context));
+        button.setPadding(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
+        button.setMinHeight(dp(context, 46));
+        return button;
+    }
+
+    static TextView infoButton(Context context, String text) {
+        return toneButton(context, text, BLUE_SOFT, BLUE);
+    }
+
+    static TextView successButton(Context context, String text) {
+        return toneButton(context, text, GREEN_SOFT, GREEN);
+    }
+
+    static TextView dangerButton(Context context, String text) {
+        return toneButton(context, text, RED_SOFT, RED);
+    }
+
+    static TextView purpleButton(Context context, String text) {
+        return toneButton(context, text, PURPLE_SOFT, PURPLE);
     }
 
     static TextView chip(Context context, String text, boolean active) {

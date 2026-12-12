@@ -29,13 +29,13 @@ final class CheckoutDialog {
         final Ui.Sheet sheet = Ui.sheet(activity, 0f);
         Ui.header(activity, sheet.body, "Take payment", cart.size() + " line" + (cart.size() == 1 ? "" : "s") + "   |   " + Totals.money(total, currency));
 
-        TextView printBill = Theme.softButton(activity, "Print bill for customer");
+        TextView printBill = Theme.purpleButton(activity, "Print bill for customer");
         printBill.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 PreSaleBillPrinter.print(activity, shop, user, cart, discount);
             }
         });
-        TextView orderMore = Theme.outlineButton(activity, "Order more");
+        TextView orderMore = Theme.infoButton(activity, "Order more");
         orderMore.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
@@ -120,11 +120,11 @@ final class CheckoutDialog {
         LinearLayout buttons = Theme.row(activity);
         LinearLayout.LayoutParams buttonsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 46));
         buttonsLp.topMargin = Theme.dp(activity, 8);
-        TextView cancel = Theme.outlineButton(activity, "Cancel");
+        TextView cancel = Theme.dangerButton(activity, "Cancel");
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { confirmCancel(activity, sheet); }
         });
-        TextView complete = Theme.primaryButton(activity, "Complete sale");
+        TextView complete = Theme.successButton(activity, "Complete sale");
         complete.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 double[] parsed = new double[1];

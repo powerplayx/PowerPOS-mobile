@@ -38,14 +38,14 @@ final class HoldDialog {
         LinearLayout buttons = Theme.row(activity);
         LinearLayout.LayoutParams buttonsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         buttonsLp.topMargin = Theme.dp(activity, 16);
-        TextView orderMore = Theme.outlineButton(activity, "Order more");
+        TextView orderMore = Theme.infoButton(activity, "Order more");
         orderMore.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
                 Ui.toast(activity, "Add more products from the register.");
             }
         });
-        TextView cancel = Theme.outlineButton(activity, "Cancel");
+        TextView cancel = Theme.dangerButton(activity, "Cancel");
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Ui.confirmCancel(activity, "Discard this held-order note?", new Runnable() {
@@ -53,7 +53,7 @@ final class HoldDialog {
                 });
             }
         });
-        TextView hold = Theme.primaryButton(activity, "Hold bill");
+        TextView hold = Theme.infoButton(activity, "Hold bill");
         hold.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 String value = note.getText().toString().trim();

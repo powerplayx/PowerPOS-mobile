@@ -40,7 +40,7 @@ final class CartDialog {
         scrollLp.topMargin = Theme.dp(activity, 10);
         sheet.body.addView(scroll, scrollLp);
 
-        final TextView clearBill = Theme.text(activity, "Clear bill", 9f, Theme.BRAND, true);
+        final TextView clearBill = Theme.text(activity, "Clear bill", 9f, Theme.RED, true);
         clearBill.setGravity(Gravity.RIGHT);
         clearBill.setPadding(0, Theme.dp(activity, 4), 0, Theme.dp(activity, 2));
         clearBill.setOnClickListener(new View.OnClickListener() {
@@ -271,14 +271,14 @@ final class CartDialog {
         LinearLayout buttons = Theme.row(activity);
         LinearLayout.LayoutParams buttonsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 46));
         buttonsLp.topMargin = Theme.dp(activity, 12);
-        TextView orderMore = Theme.outlineButton(activity, "Order more");
+        TextView orderMore = Theme.infoButton(activity, "Order more");
         orderMore.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
                 Ui.toast(activity, "Add more products from the register.");
             }
         });
-        TextView hold = Theme.outlineButton(activity, "Hold");
+        TextView hold = Theme.infoButton(activity, "Hold");
         hold.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 double[] parsed = new double[1];
