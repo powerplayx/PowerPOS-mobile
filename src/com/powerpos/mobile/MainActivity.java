@@ -1,5 +1,6 @@
 package com.powerpos.mobile;
 
+import android.Manifest;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -7,6 +8,7 @@ import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -46,6 +48,8 @@ public class MainActivity extends Activity {
     private static final int REQ_FOLDER = 42;
     private static final int REQ_LOGO = 43;
     private static final int REQ_PRODUCT_IMAGE = 44;
+    private static final int REQ_SCAN = 72;
+    private static final int REQ_CAMERA_PERMISSION = 73;
     private static final String PREFS = "powerpos";
 
     interface LogoConsumer { void accept(Uri uri); }
@@ -775,9 +779,22 @@ public class MainActivity extends Activity {
         search.setSingleLine(true);
         search.setBackground(Theme.background(Theme.SURFACE, 12, this));
         search.setPadding(Theme.dp(this, 14), Theme.dp(this, 10), Theme.dp(this, 14), Theme.dp(this, 10));
-        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(this, 48));
-        searchLp.setMargins(Theme.dp(this, 12), Theme.dp(this, 10), Theme.dp(this, 12), Theme.dp(this, 4));
-        root.addView(search, searchLp);
+        LinearLayout searchRow = Theme.row(this);
+        searchRow.addView(search, new LinearLayout.LayoutParams(0, Theme.dp(this, 48), 1f));
+        TextView scan = Theme.softButton(this, "\uD83D\uDCF7");
+        scan.setTextSize(18f);
+        scan.setContentDescription("Scan barcode or QR code");
+        scan.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openScanner(); }
+        });
+        LinearLayout.LayoutParams scanLp = new LinearLayout.LayoutParams(
+                Theme.dp(this, 48), Theme.dp(this, 48));
+        scanLp.leftMargin = Theme.dp(this, 8);
+        searchRow.addView(scan, scanLp);
+        LinearLayout.LayoutParams searchRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(this, 48));
+        searchRowLp.setMargins(Theme.dp(this, 12), Theme.dp(this, 10), Theme.dp(this, 12), Theme.dp(this, 4));
+        root.addView(searchRow, searchRowLp);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
@@ -1054,6 +1071,24 @@ public class MainActivity extends Activity {
             }
         }
         Ui.toast(this, "No product with barcode " + code);
+    }
+
+    private void openScanner() {
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] { Manifest.permission.CAMERA }, REQ_CAMERA_PERMISSION);
+            return;
+        }
+        startActivityForResult(new Intent(this, ScanActivity.class), REQ_SCAN);
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_CAMERA_PERMISSION) return;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            startActivityForResult(new Intent(this, ScanActivity.class), REQ_SCAN);
+        } else {
+            Ui.toast(this, "Camera permission is needed to scan barcodes.");
+        }
     }
 
     private void refreshAll() {
@@ -1489,6 +1524,16 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_SCAN) {
+            if (resultCode == RESULT_OK && data != null) {
+                String code = data.getStringExtra(ScanActivity.EXTRA_BARCODE);
+                if (code != null && code.trim().length() > 0) {
+                    search.setText(code.trim());
+                    addByBarcode(code);
+                }
+            }
+            return;
+        }
         if (requestCode == REQ_LOGO) {
             LogoConsumer consumer = pendingLogo;
             pendingLogo = null;
