@@ -49,7 +49,7 @@ final class ProductZoomDialog {
             sheet.body.addView(image, imageLp);
         }
 
-        TextView barcodeLabel = Ui.label(activity, "Barcode");
+        TextView barcodeLabel = Ui.label(activity, "Barcode · Code 128");
         LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         labelLp.topMargin = Theme.dp(activity, 12);

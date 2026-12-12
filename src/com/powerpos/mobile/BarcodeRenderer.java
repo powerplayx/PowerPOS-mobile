@@ -30,7 +30,8 @@ final class BarcodeRenderer {
         if (cached != null) return cached;
         try {
             Map<EncodeHintType, Object> hints = new EnumMap<EncodeHintType, Object>(EncodeHintType.class);
-            hints.put(EncodeHintType.MARGIN, 4);
+            hints.put(EncodeHintType.MARGIN, 10);
+            hints.put(EncodeHintType.CODE128_COMPACT, Boolean.FALSE);
             BitMatrix matrix = new Code128Writer().encode(
                     value, BarcodeFormat.CODE_128, width, height, hints);
             int matrixWidth = matrix.getWidth();
