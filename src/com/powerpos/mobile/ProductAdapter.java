@@ -1,6 +1,7 @@
 package com.powerpos.mobile;
 
 import android.content.Context;
+import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -162,6 +163,23 @@ class ProductAdapter extends BaseAdapter {
         stockLp.gravity = Gravity.TOP | Gravity.LEFT;
         stockLp.setMargins(Theme.dp(context, 8), Theme.dp(context, 8), 0, 0);
         imageWrap.addView(h.stock, stockLp);
+
+        TextView zoom = Theme.text(context, "\uD83D\uDD0D", 14f, Theme.INK, true);
+        zoom.setGravity(Gravity.CENTER);
+        zoom.setContentDescription("Expand product picture and barcode");
+        zoom.setBackground(Theme.background(Theme.SURFACE, 12, context));
+        FrameLayout.LayoutParams zoomLp = new FrameLayout.LayoutParams(
+                Theme.dp(context, 30), Theme.dp(context, 30));
+        zoomLp.gravity = Gravity.TOP | Gravity.RIGHT;
+        zoomLp.setMargins(0, Theme.dp(context, 8), Theme.dp(context, 8), 0);
+        zoom.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (h.product != null && context instanceof Activity) {
+                    ProductZoomDialog.show((Activity) context, h.product, tier);
+                }
+            }
+        });
+        imageWrap.addView(zoom, zoomLp);
 
         TextView add = Theme.text(context, "+", 20f, Color.WHITE, true);
         add.setGravity(Gravity.CENTER);
