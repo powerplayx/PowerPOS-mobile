@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.23.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.23 (versionCode 10023)
-**SHA-256:** `34EF79A12534189D1B935C0C6A8B3126B2F80E66A3523C9E103E5EC0E019A6B9`
+**APK:** [PowerPOS-mobile-1.0.24.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.24 (versionCode 10024)
+**SHA-256:** `14CA857ACC1660DB56572780CF8EF6DE8EF04D8E73CE7348C60C68647DEAF4FD`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.23.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.24.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -30,12 +30,12 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Landscape layout** — wide landscape screens show the PHP-style left menu, product grid and a fixed current-order panel; collapse the menu to an icon rail with the arrow or topbar menu.
 - **Step colours** — Hold and Order more are blue, Print is purple, Charge is orange, Complete sale is green and Cancel is red.
 - **Order log** — Administrators and Managers can review recent item removals and cleared bills in the drawer.
-- **Cart** — change quantities, remove lines, add a discount, see subtotal, service charge, VAT and total. Every line shows its order date and time.
+- **Cart** — tap a new line quantity to enter an exact amount; adding the same product again increases that line. Hold-bill quantities stay fixed. Remove lines, add a discount and see subtotal, service charge, VAT and total. Every line shows its order date and time.
 - **Resumed bills** — quantities are fixed after a held bill is resumed; cashiers can still remove a line or clear the whole bill. Each removal and clear is written to the order log.
 - **Added-item feedback** — the cart summary flashes when an item is added, and the new line blinks when you open the order list.
 - **Hold a bill with a short note** — the note is saved with the held bill and appears in Pending bills.
 - **Pending bills** — resume, inspect the note, or delete a held bill. A topbar hourglass shortcut with a count badge opens Pending bills without using the drawer. Held bills show the order time and grouped item summary.
-- **Separate Order** — optional shop setting. Each addition stays on its own order line with its own time; cart quantities can be split into another line. Pre-sale bills and receipts group the same product and sum the quantity, while the bill and held-bill summary show the order time.
+- **Separate Order** — optional shop setting; resumed held lines keep their own order times. New duplicate products increase the existing line; **Split quantity** can create a separate line when needed.
 - **Checkout** — cash, card, QR/transfer; PromptPay QR; amount received and change; optional receipt note. **Order more** is available on the cart, hold and payment pages and returns to the register with the current order intact. Cancelling a payment asks for confirmation and keeps the order in the cart.
 - **Safe cancelling** — every Cancel button asks before discarding form changes, a held-order note, shop settings or a payment.
 - **Product management** — search products, add a manual product, edit price/stock/category, change or remove the product photo, or delete selected products.

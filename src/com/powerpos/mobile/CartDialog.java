@@ -169,6 +169,23 @@ final class CartDialog {
                     TextView qty = Theme.text(activity, Totals.quantity(line.qty), 11f, Theme.INK, true);
                     qty.setGravity(Gravity.CENTER);
                     qty.setLayoutParams(new LinearLayout.LayoutParams(Theme.dp(activity, 30), Theme.dp(activity, 34)));
+                    if (!line.locked) {
+                        qty.setTextColor(Theme.BRAND);
+                        qty.setBackground(Theme.background(Theme.SURFACE_SOFT, 8, activity));
+                        qty.setOnClickListener(new View.OnClickListener() {
+                            @Override public void onClick(View v) {
+                                CartQuantityDialog.show(activity, line.product.description, line.qty,
+                                        line.product.unit, line.product.qty, shop.allowNegativeStock,
+                                        new CartQuantityDialog.Callback() {
+                                            @Override public void onQuantity(double quantity) {
+                                                line.qty = quantity;
+                                                callback.onChanged();
+                                                rebuildRef[0].run();
+                                            }
+                                        });
+                            }
+                        });
+                    }
                     LinearLayout controls = Theme.row(activity);
                     if (line.locked) {
                         TextView fixed = Theme.text(activity, "fixed", 8f, Theme.MUTED, false);

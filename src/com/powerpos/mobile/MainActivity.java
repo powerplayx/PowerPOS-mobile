@@ -961,6 +961,26 @@ public class MainActivity extends Activity {
                 }
                 row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+                TextView qty = Theme.text(this, Totals.quantity(line.qty), 10f,
+                        line.locked ? Theme.MUTED : Theme.BRAND, true);
+                qty.setGravity(Gravity.CENTER);
+                if (!line.locked) {
+                    qty.setBackground(Theme.background(Theme.SURFACE_SOFT, 8, this));
+                    qty.setOnClickListener(new View.OnClickListener() {
+                        @Override public void onClick(View v) {
+                            CartQuantityDialog.show(MainActivity.this, line.product.description, line.qty,
+                                    line.product.unit, line.product.qty, shop.allowNegativeStock,
+                                    new CartQuantityDialog.Callback() {
+                                        @Override public void onQuantity(double quantity) {
+                                            line.qty = quantity;
+                                            updateCartBar();
+                                        }
+                                    });
+                        }
+                    });
+                }
+                row.addView(qty, new LinearLayout.LayoutParams(Theme.dp(this, 42), Theme.dp(this, 32)));
+
                 TextView total = Theme.text(this,
                         Totals.money(line.lineTotal(user.priceTier), shop.currencySymbol), 9.5f, Theme.INK, true);
                 row.addView(total, new LinearLayout.LayoutParams(Theme.dp(this, 62), ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1092,13 +1112,11 @@ public class MainActivity extends Activity {
             return;
         }
         CartLine existing = null;
-        if (current != null && current.separateOrder) {
-            cart.add(new CartLine(product, 1));
-        } else {
-            for (CartLine line : cart) if (line.product.id == product.id) { existing = line; break; }
-            if (existing == null) cart.add(new CartLine(product, 1));
-            else existing.qty = Totals.round3(existing.qty + 1);
+        for (CartLine line : cart) {
+            if (line.product.id == product.id && !line.locked) { existing = line; break; }
         }
+        if (existing == null) cart.add(new CartLine(product, 1));
+        else existing.qty = Totals.round3(existing.qty + 1);
         lastAddedProductId = product.id;
         if (activeOrderNote.trim().length() == 0 && repo != null && shop != null) {
             activeOrderNote = "Bill #" + repo.nextBillNumber(shop.id);
