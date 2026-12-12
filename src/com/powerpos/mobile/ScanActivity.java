@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.ImageFormat;
 import android.hardware.Camera;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -139,9 +140,12 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
             Camera.Parameters parameters = camera.getParameters();
             Camera.Size size = choosePreviewSize(parameters.getSupportedPreviewSizes());
             if (size != null) parameters.setPreviewSize(size.width, size.height);
+            parameters.setPreviewFormat(ImageFormat.NV21);
             List<String> focusModes = parameters.getSupportedFocusModes();
             if (focusModes != null && focusModes.contains(Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE)) {
                 parameters.setFocusMode(Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE);
+            } else if (focusModes != null && focusModes.contains(Camera.Parameters.FOCUS_MODE_AUTO)) {
+                parameters.setFocusMode(Camera.Parameters.FOCUS_MODE_AUTO);
             }
             camera.setParameters(parameters);
             camera.setDisplayOrientation(90);
@@ -152,6 +156,9 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
                 }
             });
             camera.startPreview();
+            if (Camera.Parameters.FOCUS_MODE_AUTO.equals(camera.getParameters().getFocusMode())) {
+                try { camera.autoFocus(null); } catch (Exception ignored) { }
+            }
         } catch (Exception ex) {
             releaseCamera();
             Ui.toast(this, "The camera could not be started.");
@@ -161,11 +168,11 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
 
     private static Camera.Size choosePreviewSize(List<Camera.Size> sizes) {
         Camera.Size best = null;
-        long bestArea = Long.MAX_VALUE;
+        long bestArea = 0;
         if (sizes == null) return null;
         for (Camera.Size size : sizes) {
             long area = (long) size.width * size.height;
-            if (area <= 1280L * 720L && area < bestArea) {
+            if (area <= 1280L * 720L && area > bestArea) {
                 best = size;
                 bestArea = area;
             }
@@ -173,7 +180,7 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
         if (best == null) {
             for (Camera.Size size : sizes) {
                 long area = (long) size.width * size.height;
-                if (area < bestArea) {
+                if (area > bestArea) {
                     best = size;
                     bestArea = area;
                 }
@@ -194,8 +201,11 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
             @Override public void run() {
                 Result result = null;
                 try {
-                    result = decodeLuminance(frame, size.width, size.height, true);
-                    if (result == null) result = decodeLuminance(frame, size.width, size.height, false);
+                    int[] rotations = { 90, 270, 0, 180 };
+                    for (int rotation : rotations) {
+                        result = decodeLuminance(frame, size.width, size.height, rotation);
+                        if (result != null) break;
+                    }
                 } catch (Exception ignored) { }
                 final Result found = result;
                 runOnUiThread(new Runnable() {
@@ -213,10 +223,16 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
         }).start();
     }
 
-    private Result decodeLuminance(byte[] frame, int width, int height, boolean rotate) {
-        int sourceWidth = rotate ? height : width;
-        int sourceHeight = rotate ? width : height;
-        byte[] data = rotate ? rotate90(frame, width, height) : frame;
+    private Result decodeLuminance(byte[] frame, int width, int height, int rotation) {
+        byte[] data = frame;
+        int sourceWidth = width;
+        int sourceHeight = height;
+        for (int turn = 0; turn < rotation / 90; turn++) {
+            data = rotate90(data, sourceWidth, sourceHeight);
+            int swap = sourceWidth;
+            sourceWidth = sourceHeight;
+            sourceHeight = swap;
+        }
         PlanarYUVLuminanceSource source = new PlanarYUVLuminanceSource(
                 data, sourceWidth, sourceHeight, 0, 0, sourceWidth, sourceHeight, false);
         BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(source));

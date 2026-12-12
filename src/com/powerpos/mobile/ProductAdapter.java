@@ -133,6 +133,12 @@ class ProductAdapter extends BaseAdapter {
         return convertView;
     }
 
+    private void openInfo(Holder holder) {
+        if (holder != null && holder.product != null && context instanceof Activity) {
+            ProductZoomDialog.show((Activity) context, holder.product, tier);
+        }
+    }
+
     private Holder buildHolder() {
         Holder h = new Holder();
         h.root = new LinearLayout(context);
@@ -171,23 +177,6 @@ class ProductAdapter extends BaseAdapter {
         stockLp.gravity = Gravity.TOP | Gravity.LEFT;
         stockLp.setMargins(Theme.dp(context, 8), Theme.dp(context, 8), 0, 0);
         imageWrap.addView(h.stock, stockLp);
-
-        TextView zoom = Theme.text(context, "\uD83D\uDD0D", 14f, Theme.INK, true);
-        zoom.setGravity(Gravity.CENTER);
-        zoom.setContentDescription("Expand product picture and barcode");
-        zoom.setBackground(Theme.background(Theme.SURFACE, 12, context));
-        FrameLayout.LayoutParams zoomLp = new FrameLayout.LayoutParams(
-                Theme.dp(context, 30), Theme.dp(context, 30));
-        zoomLp.gravity = Gravity.TOP | Gravity.RIGHT;
-        zoomLp.setMargins(0, Theme.dp(context, 8), Theme.dp(context, 8), 0);
-        zoom.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                if (h.product != null && context instanceof Activity) {
-                    ProductZoomDialog.show((Activity) context, h.product, tier);
-                }
-            }
-        });
-        imageWrap.addView(zoom, zoomLp);
 
         TextView add = Theme.text(context, "+", 20f, Color.WHITE, true);
         add.setGravity(Gravity.CENTER);
@@ -229,10 +218,16 @@ class ProductAdapter extends BaseAdapter {
         LinearLayout.LayoutParams barsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(context, 28));
         barsLp.topMargin = Theme.dp(context, 4);
         body.addView(h.barcodeImage, barsLp);
+        h.barcodeImage.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openInfo(h); }
+        });
         h.barcode = Theme.text(context, "", 7.5f, Theme.MUTED, false);
         h.barcode.setGravity(Gravity.CENTER);
         h.barcode.setSingleLine(true);
         h.barcode.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        h.barcode.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openInfo(h); }
+        });
         LinearLayout.LayoutParams barcodeLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         barcodeLp.topMargin = Theme.dp(context, 1);
         body.addView(h.barcode, barcodeLp);
