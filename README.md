@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.26.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.26 (versionCode 10026)
-**SHA-256:** `F620DF5B084F42D71D080287129C4CD8BBE39A7740A8152DA38C0CC28B052718`
+**APK:** [PowerPOS-mobile-1.0.27.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.27 (versionCode 10027)
+**SHA-256:** `8159A7DC66F8B8D06A57502A6CA573A0E4126E3191465C38FA1965754062D84B`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.26.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.27.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -28,6 +28,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Register** — two-column product grid with photos, category chips, search and barcode entry. Add an item with one tap on its **+** button or a double-tap on its picture. Supports portrait and landscape; the grid expands to 3 or 4 columns on wider screens.
 - **Price tiers** — tap **Selling at Price 1** to switch between Price 1, 2 and 3.
 - **Portrait cart** — the bottom View order button shows a cart icon and the current total.
+- **Tablet two-pane** — portrait tablets from 700dp show the product grid and fixed current-order panel side by side; phones keep the bottom cart bar.
 - **Landscape layout** — wide landscape screens show the PHP-style left menu, product grid and a fixed current-order panel; collapse the menu to an icon rail with the arrow or topbar menu.
 - **Step colours** — Hold and Order more are blue, Print is purple, Charge is orange, Complete sale is green and Cancel is red.
 - **Order log** — Administrators and Managers can review recent item removals and cleared bills in the drawer.
