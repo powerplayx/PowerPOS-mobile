@@ -56,6 +56,7 @@ class ProductAdapter extends BaseAdapter {
     interface Listener {
         void onAdd(Product product);
         void onOpen(Product product);
+        void onEdit(Product product);
     }
 
     private final Context context;
@@ -63,11 +64,13 @@ class ProductAdapter extends BaseAdapter {
     private final Listener listener;
     private int tier = 1;
     private final int columns;
+    private final boolean canEdit;
 
-    ProductAdapter(Context context, int columns, Listener listener) {
+    ProductAdapter(Context context, int columns, Listener listener, boolean canEdit) {
         this.context = context;
         this.columns = Math.max(1, columns);
         this.listener = listener;
+        this.canEdit = canEdit;
     }
 
     void setProducts(List<Product> values) {
@@ -135,7 +138,13 @@ class ProductAdapter extends BaseAdapter {
 
     private void openInfo(Holder holder) {
         if (holder != null && holder.product != null && context instanceof Activity) {
-            ProductZoomDialog.show((Activity) context, holder.product, tier);
+            final Product product = holder.product;
+            ProductZoomDialog.show((Activity) context, product, tier, canEdit,
+                    new Runnable() {
+                        @Override public void run() {
+                            if (listener != null) listener.onEdit(product);
+                        }
+                    });
         }
     }
 

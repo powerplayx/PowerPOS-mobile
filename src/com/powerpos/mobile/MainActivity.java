@@ -840,7 +840,8 @@ public class MainActivity extends Activity {
         adapter = new ProductAdapter(this, gridColumns(), new ProductAdapter.Listener() {
             @Override public void onAdd(Product product) { addProduct(product); }
             @Override public void onOpen(Product product) { addProduct(product); }
-        });
+            @Override public void onEdit(Product product) { editProduct(product); }
+        }, user != null && user.canManage());
         adapter.setTier(user == null ? 1 : user.priceTier);
         grid.setAdapter(adapter);
         grid.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
@@ -1071,6 +1072,19 @@ public class MainActivity extends Activity {
             }
         }
         Ui.toast(this, "No product with barcode " + code);
+    }
+
+    private void editProduct(Product product) {
+        if (user == null || !user.canManage()) {
+            Ui.toast(this, "Only an Administrator or Manager can edit products.");
+            return;
+        }
+        if (repo == null || shop == null || product == null) return;
+        ProductEditDialog.show(this, repo, shop, user, product, new Runnable() {
+            @Override public void run() {
+                refreshAll();
+            }
+        });
     }
 
     private void openScanner() {

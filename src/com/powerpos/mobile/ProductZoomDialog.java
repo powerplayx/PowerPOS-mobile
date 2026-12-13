@@ -17,7 +17,7 @@ import android.widget.TextView;
 final class ProductZoomDialog {
     private ProductZoomDialog() { }
 
-    static void show(Activity activity, Product product, int tier) {
+    static void show(final Activity activity, final Product product, int tier, boolean canEdit, final Runnable onEdit) {
         if (activity == null || product == null) return;
         final Ui.Sheet sheet = Ui.sheet(activity, 0.88f);
         Ui.header(activity, sheet.body, product.description,
@@ -91,6 +91,19 @@ final class ProductZoomDialog {
         hintLp.topMargin = Theme.dp(activity, 5);
         sheet.body.addView(hint, hintLp);
 
+        if (canEdit && onEdit != null) {
+            TextView edit = Theme.primaryButton(activity, "Edit product");
+            edit.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    sheet.dismiss();
+                    onEdit.run();
+                }
+            });
+            LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(activity, 46));
+            editLp.topMargin = Theme.dp(activity, 10);
+            sheet.body.addView(edit, editLp);
+        }
         Ui.closeButton(activity, sheet.body, sheet, "Close");
         sheet.show();
     }
