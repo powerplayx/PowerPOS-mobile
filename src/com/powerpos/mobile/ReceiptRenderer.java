@@ -26,7 +26,7 @@ final class ReceiptRenderer {
         return height;
     }
 
-    private static boolean needsQr(SaleResult sale) {
+    static boolean needsQr(SaleResult sale) {
         if (sale == null || sale.total <= 0) return false;
         String method = sale.paymentMethod == null ? "" : sale.paymentMethod.toLowerCase(Locale.US);
         if (!"qr".equals(method) && !"transfer".equals(method)) return false;
@@ -140,7 +140,7 @@ final class ReceiptRenderer {
         return y + 14f;
     }
 
-    private static boolean drawShopImage(Canvas canvas, RectF bounds, String path) {
+    static boolean drawShopImage(Canvas canvas, RectF bounds, String path) {
         Bitmap logo = LogoStore.load(path, 320);
         if (logo == null) return false;
         float scale = Math.min(bounds.width() / logo.getWidth(), bounds.height() / logo.getHeight());
@@ -153,7 +153,7 @@ final class ReceiptRenderer {
         return true;
     }
 
-    private static void drawLogo(Canvas canvas, float left, float top, float size) {
+    static void drawLogo(Canvas canvas, float left, float top, float size) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(Theme.BRAND);
         canvas.drawRoundRect(new RectF(left, top, left + size, top + size), size * 0.29f, size * 0.29f, paint);
@@ -253,6 +253,85 @@ final class ReceiptRenderer {
         b.append(center(sale.receiptFooter, 30)).append('\n');
         b.append(center("Powered by PowerPOS mobile", 30)).append('\n');
         return b.toString();
+    }
+
+    /** Wider plain-text copy that matches the A4 layout. */
+    static String buildTextA4(SaleResult sale) {
+        final int width = 80;
+        StringBuilder b = new StringBuilder();
+        b.append("=").append(repeat('=', width - 1)).append('\n');
+        b.append(center(sale.shopName == null ? "" : sale.shopName.toUpperCase(Locale.US), width)).append('\n');
+        if (sale.shopAddress != null && sale.shopAddress.length() > 0) b.append(center(sale.shopAddress, width)).append('\n');
+        if (sale.shopPhone != null && sale.shopPhone.length() > 0) b.append(center("Tel " + sale.shopPhone, width)).append('\n');
+        b.append(repeat('-', width)).append('\n');
+        twoColumns(b, "Receipt   " + sale.receiptNo, "Date   " + shortDate(sale.createdAt));
+        twoColumns(b, "Served by " + (sale.cashierName == null || sale.cashierName.length() == 0 ? "Team member" : sale.cashierName),
+                "Payment   " + Totals.paymentLabel(sale.paymentMethod) + "   Price " + sale.priceTier);
+        b.append(repeat('-', width)).append('\n');
+        b.append("Item").append(padRight("", 36)).append(padLeft("Qty", 8)).append(padLeft("Unit price", 14))
+                .append(padLeft("Amount", 18)).append('\n');
+        b.append(repeat('-', width)).append('\n');
+        for (int i = 0; i < sale.lineNames.size(); i++) {
+            String name = sale.lineNames.get(i) == null ? "" : sale.lineNames.get(i);
+            if (name.length() > 38) name = name.substring(0, 38);
+            b.append(padRight(name, 40))
+                    .append(padLeft(Totals.quantity(sale.lineQtys.get(i)), 8))
+                    .append(padLeft(Totals.money(sale.linePrices.get(i), sale.currencySymbol), 14))
+                    .append(padLeft(Totals.money(sale.lineTotals.get(i), sale.currencySymbol), 18))
+                    .append('\n');
+        }
+        b.append(repeat('-', width)).append('\n');
+        b.append(pad("Subtotal", Totals.money(sale.subtotal, sale.currencySymbol), width)).append('\n');
+        if (sale.discount > 0) b.append(pad("Discount", "-" + Totals.money(sale.discount, sale.currencySymbol), width)).append('\n');
+        if (sale.serviceCharge > 0) b.append(pad("Service charge", Totals.money(sale.serviceCharge, sale.currencySymbol), width)).append('\n');
+        if (sale.vatAmount > 0) b.append(pad("VAT", Totals.money(sale.vatAmount, sale.currencySymbol), width)).append('\n');
+        b.append(pad("TOTAL", Totals.money(sale.total, sale.currencySymbol), width)).append('\n');
+        b.append(pad("Paid", Totals.money(sale.paid, sale.currencySymbol), width)).append('\n');
+        b.append(pad("Change", Totals.money(sale.change, sale.currencySymbol), width)).append('\n');
+        if (sale.note != null && sale.note.length() > 0) b.append("Note: ").append(sale.note).append('\n');
+        b.append(repeat('-', width)).append('\n');
+        String footer = sale.receiptFooter == null || sale.receiptFooter.length() == 0
+                ? "Thank you for shopping with us." : sale.receiptFooter;
+        b.append(center(footer, width)).append('\n');
+        b.append(center("Powered by PowerPOS mobile", width)).append('\n');
+        b.append(repeat('=', width)).append('\n');
+        return b.toString();
+    }
+
+    private static void twoColumns(StringBuilder b, String left, String right) {
+        String first = left == null ? "" : left;
+        if (first.length() > 39) first = first.substring(0, 39);
+        b.append(padRight(first, 40)).append(right == null ? "" : right).append('\n');
+    }
+
+    private static String padRight(String value, int width) {
+        String text = value == null ? "" : value;
+        StringBuilder b = new StringBuilder(text);
+        while (b.length() < width) b.append(' ');
+        return b.toString();
+    }
+
+    private static String padLeft(String value, int width) {
+        String text = value == null ? "" : value;
+        StringBuilder b = new StringBuilder();
+        for (int i = text.length(); i < width; i++) b.append(' ');
+        b.append(text);
+        return b.toString();
+    }
+
+    private static String repeat(char c, int count) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < count; i++) b.append(c);
+        return b.toString();
+    }
+
+    private static String shortDate(String value) {
+        String text = value == null ? "" : value.trim();
+        try {
+            java.util.Date date = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).parse(text);
+            if (date != null) return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(date);
+        } catch (Exception ignored) { }
+        return text;
     }
 
     private static String center(String value, int width) {

@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.37.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.37 (versionCode 10037)
-**SHA-256:** `5AFF8448C2D7DC727FDA3D50138A621C58368301FF3A1D5A7F32B5850206D48A`
+**APK:** [PowerPOS-mobile-1.0.38.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.38 (versionCode 10038)
+**SHA-256:** `79618D6D5982FCE1075C28E8F78A81AF5D06BBEC709720D07C9F9437546520B5`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.37.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.38.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -48,7 +48,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Reports** — daily/7-day/30-day/month summary with revenue, bills, items, average bill, payment mix, top products, daily totals and low stock.
 - **Customer pre-bill** — print the current order before payment from the order list or the top of Take payment; includes the uploaded shop logo, totals and PromptPay QR.
 - **Shop image / logo** — choose a PNG/JPG from Shop settings; the preview updates immediately and the image replaces the default mark on receipts and pre-bills.
-- **Receipt** — on-screen 80 mm receipt preview, Android print service, a text copy, and the PromptPay QR at the bottom for QR/transfer sales.
+- **Receipt** — choose **80 mm thermal** or **A4 sheet** in the receipt window (remembered between receipts); the preview and print layout follow the choice. A4 uses an invoice layout with logo/shop header, receipt block, item table (qty, unit price, amount), totals, note, PromptPay QR and footer, and long bills continue on more pages. Both layouts support Android printing and a matching text copy; the PromptPay QR appears at the bottom for QR/transfer sales.
 - **Import photos** — select multiple JPGs or a folder tree. Each subfolder becomes a category.
 - **Sales** — today's revenue/bill/held counts, recent receipts, CSV export.
 - **Crash report** — if the app stops unexpectedly, the next launch shows the last crash report with Copy and Share actions instead of failing silently.
@@ -131,7 +131,10 @@ src/com/powerpos/mobile/
   HoldDialog.java            short-note hold dialog
   PendingDialog.java         resume/delete held bills
   CheckoutDialog.java        payment and change
-  ReceiptDialog.java         receipt preview, PDF print, text copy
+  ReceiptDialog.java         receipt preview, paper choice, PDF print, text copy
+  ReceiptRenderer.java       80 mm receipt drawing and text copies
+  A4ReceiptRenderer.java     A4 invoice layout with multi-page printing
+  ReceiptPaperStyle.java     remembered 80 mm / A4 paper choice
   SalesDialog.java           day stats, recent sales, CSV
   ImportDialog.java          multi-file and folder import
   SettingsDialog.java        shop settings
@@ -146,6 +149,7 @@ src/com/powerpos/mobile/
   TreeUtil.java              SAF folder traversal
 tests/MobileSelfTest.java    parser, demo ZIP and totals checks
 tests/SyncSelfTest.java      settings.sync, SQL quoting, filenames and ZIP checks
+tests/ReceiptSelfTest.java   80 mm and A4 receipt text copies
 build-apk.ps1                reproducible APK build
 powerpos.keystore            debug signing key for updates
 ```
