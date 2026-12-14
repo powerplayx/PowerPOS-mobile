@@ -2,13 +2,13 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.36.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.36 (versionCode 10036)
-**SHA-256:** `DA2822CB396FF508887669C4BAF7197E40D2F0BEB69182A8FAB318A50C40724D`
+**APK:** [PowerPOS-mobile-1.0.37.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.37 (versionCode 10037)
+**SHA-256:** `5AFF8448C2D7DC727FDA3D50138A621C58368301FF3A1D5A7F32B5850206D48A`
 
 ## Install
 
-1. Copy `PowerPOS-mobile-1.0.36.apk` to the phone.
+1. Copy `PowerPOS-mobile-1.0.37.apk` to the phone.
 2. Open it and allow **Install unknown apps** for the file manager/browser if Android asks.
 3. Launch **PowerPOS mobile** and sign in with a demo account:
 
@@ -54,6 +54,8 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Crash report** — if the app stops unexpectedly, the next launch shows the last crash report with Copy and Share actions instead of failing silently.
 - **Update check** — at launch, the app checks the latest public GitHub release and offers a Download button when a newer version is available.
 - **Shop settings** — name, address, phone, receipt header/footer, VAT %, service charge %, daily quota, currency symbol, negative-stock permission and Separate Order.
+- **Upgrade / online sync** — only administrators see the **Upgrade** menu; they can copy the shop's products, categories, sales and sale lines to an online **MariaDB** or **PostgreSQL** database. The dialog checks host, database and user before connecting (and the photo upload fields when that option is on), shows a progress bar and a scrollable log, and a green check appears on the top bar after a successful sync. **Config → Save settings…** writes a portable `settings.sync` file (see [settings.sync.example](settings.sync.example)) that a customer loads with **Config → Load settings…**, so nobody retypes the connection details. After a successful sync an **Export to ZIP** button appears and packs every product photo as `store/<shop>/<category>/<barcode>_<description>_<qty>_<unit>_<p1>_<p2>_<p3>.jpg`, ready to unzip into the web store. Tables are created as `pp_*` on the server and repeat syncs update existing rows. The port fills itself from the selected engine (3306 / 5432) and can still be overridden. Connection details are remembered on the device, and the password only when **Remember password** is ticked. Photo upload uses the same PHP endpoint, `X-PowerPOS-Key` header and SHA-256 skip rule as PowerPOS win.
+- **Product photos to the web server** — deploy the small PHP endpoint from the Windows project's `php-server/` folder and Upgrade can also push each product photo to `store/<shop>/<category>/<barcode>_<description>_<qty>_<unit>_<p1>_<p2>_<p3>.jpg` (`_` is the separator, the description keeps its spaces). Unchanged photos are skipped by SHA-256, and the endpoint is protected by a shared key.
 - **Stock** — checkout decrements product stock and records a stock movement.
 
 ## Photo import format
@@ -133,15 +135,26 @@ src/com/powerpos/mobile/
   SalesDialog.java           day stats, recent sales, CSV
   ImportDialog.java          multi-file and folder import
   SettingsDialog.java        shop settings
+  OnlineSync.java            pp_* schema and upserts for MariaDB/PostgreSQL
+  SyncDialog.java            Upgrade screen (connection, photo upload, config, ZIP)
+  MySqlWire.java             minimal MariaDB/MySQL protocol client
+  PostgresWire.java          minimal PostgreSQL v3 protocol client
+  SyncConfigFile.java        settings.sync build/parse
+  SyncStatus.java            last successful sync for the top-bar check
+  WebImageUploader.java      product photo upload to php-server/upload.php
+  StoreZipExporter.java      synced product photos as a ZIP
   TreeUtil.java              SAF folder traversal
 tests/MobileSelfTest.java    parser, demo ZIP and totals checks
+tests/SyncSelfTest.java      settings.sync, SQL quoting, filenames and ZIP checks
 build-apk.ps1                reproducible APK build
 powerpos.keystore            debug signing key for updates
 ```
 
 ## Notes / limits
 
-- One local shop per installation; there is no server sync, email receipt, shop administration, or multi-device shared database.
+- One local shop per installation. Online sync is a one-way push to an existing MariaDB/PostgreSQL database (plus the optional PHP photo endpoint); it is not a pull sync-back, a merge between devices, email receipt, shop administration or a shared live database.
+- Sync connection details are kept in the app's private preferences (the password only when **Remember password** is ticked). A saved `settings.sync` file and the exported photo upload key are plain text, so share them over a trusted channel. The photo upload accepts `http://` for local/LAN endpoints as well as `https://`; use HTTPS for internet-facing servers.
+- To reach a database on the network, the phone must be able to reach the server's MariaDB/PostgreSQL port (3306 / 5432).
 - Printing uses Android's print framework. On an 80 mm thermal printer, select the 80 mm paper size in the Android print dialog; direct ESC/POS/Bluetooth printing is not included.
 - Photos are imported from the system document picker; camera capture is not included.
 - The APK is signed with the included debug keystore. For Play Store distribution, replace it with your release keystore.

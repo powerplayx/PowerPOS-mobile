@@ -45,6 +45,7 @@ class User {
     boolean canManage() { return "administrator".equalsIgnoreCase(role) || "manager".equalsIgnoreCase(role); }
     boolean canImport() { return canManage(); }
     boolean canDiscount() { return canManage(); }
+    boolean isAdmin() { return "administrator".equalsIgnoreCase(role); }
 }
 
 class Category {
@@ -52,6 +53,7 @@ class Category {
     String name = "";
     String slug = "";
     String color = "#FF5A2A";
+    int sortOrder;
     int productCount;
 }
 
@@ -70,6 +72,8 @@ class Product {
     double cost;
     String imagePath = "";
     String imageFilename = "";
+    String categoryName = "";
+    boolean active = true;
 
     double priceForTier(int tier) {
         if (tier == 2) return price2 > 0 ? price2 : price1;
@@ -244,4 +248,77 @@ class OrderEvent {
     String action = "";
     String orderStartedAt = "";
     String createdAt = "";
+}
+
+enum SyncEngine {
+    MariaDb,
+    PostgreSql
+}
+
+/** Connection details for the online database used by the Upgrade sync. */
+class SyncSettings {
+    SyncEngine engine = SyncEngine.MariaDb;
+    String host = "";
+    int port;
+    String database = "";
+    String user = "";
+    String password = "";
+    boolean rememberPassword;
+    String webUploadUrl = "";
+    String webUploadKey = "";
+    boolean uploadImages;
+
+    int defaultPort() { return engine == SyncEngine.PostgreSql ? 5432 : 3306; }
+    int effectivePort() { return port > 0 ? port : defaultPort(); }
+
+    SyncSettings copy() {
+        SyncSettings copy = new SyncSettings();
+        copy.engine = engine;
+        copy.host = host;
+        copy.port = port;
+        copy.database = database;
+        copy.user = user;
+        copy.password = password;
+        copy.rememberPassword = rememberPassword;
+        copy.webUploadUrl = webUploadUrl;
+        copy.webUploadKey = webUploadKey;
+        copy.uploadImages = uploadImages;
+        return copy;
+    }
+}
+
+class SyncResult {
+    boolean ok;
+    String message = "";
+    String serverVersion = "";
+    int products;
+    int categories;
+    int sales;
+    int saleItems;
+}
+
+class SaleExport {
+    String receiptNo = "";
+    String createdAt = "";
+    int priceTier = 1;
+    double subtotal;
+    double discount;
+    double serviceCharge;
+    double vatAmount;
+    double total;
+    double paid;
+    double change;
+    String paymentMethod = "cash";
+    String note = "";
+    String cashierName = "";
+    final List<SaleLineExport> lines = new ArrayList<SaleLineExport>();
+}
+
+class SaleLineExport {
+    String barcode = "";
+    String description = "";
+    String unit = "";
+    double qty;
+    double unitPrice;
+    double lineTotal;
 }

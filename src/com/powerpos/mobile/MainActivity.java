@@ -50,6 +50,8 @@ public class MainActivity extends Activity {
     private static final int REQ_PRODUCT_IMAGE = 44;
     private static final int REQ_SCAN = 72;
     private static final int REQ_CAMERA_PERMISSION = 73;
+    private static final int REQ_SYNC_SETTINGS_OPEN = 45;
+    private static final int REQ_SYNC_DOCUMENT = 46;
     private static final String PREFS = "powerpos";
 
     interface LogoConsumer { void accept(Uri uri); }
@@ -57,6 +59,9 @@ public class MainActivity extends Activity {
 
     interface ProductImageConsumer { void accept(Uri uri); }
     private ProductImageConsumer pendingProductImage;
+
+    interface SyncFileConsumer { void accept(Uri uri); }
+    private SyncFileConsumer pendingSyncFile;
 
     private boolean updateChecked;
     private Repo repo;
@@ -69,6 +74,7 @@ public class MainActivity extends Activity {
     private TextView topNote;
     private TextView topStats;
     private TextView topTheme;
+    private TextView topSync;
     private TextView topPendingBadge;
     private LinearLayout chipsRow;
     private GridView grid;
@@ -443,6 +449,20 @@ public class MainActivity extends Activity {
         badgeLp.setMargins(0, 0, 1, 0);
         pendingWrap.addView(topPendingBadge, badgeLp);
         bar.addView(topStats, new LinearLayout.LayoutParams(Theme.dp(this, 52), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        topSync = Theme.text(this, "\u2713", 17f, Theme.GREEN, true);
+        topSync.setGravity(Gravity.CENTER);
+        topSync.setBackground(Theme.background(Theme.GREEN_SOFT, 10, this));
+        topSync.setContentDescription("Online sync status");
+        topSync.setVisibility(View.GONE);
+        topSync.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openUpgrade(false); }
+        });
+        LinearLayout.LayoutParams topSyncLp = new LinearLayout.LayoutParams(Theme.dp(this, 30), Theme.dp(this, 34));
+        topSyncLp.leftMargin = Theme.dp(this, 2);
+        topSyncLp.rightMargin = Theme.dp(this, 1);
+        bar.addView(topSync, topSyncLp);
+
         LinearLayout.LayoutParams pendingLp = new LinearLayout.LayoutParams(Theme.dp(this, 48), Theme.dp(this, 48));
         pendingLp.leftMargin = Theme.dp(this, 3);
         pendingLp.rightMargin = Theme.dp(this, 4);
@@ -499,6 +519,21 @@ public class MainActivity extends Activity {
             } else {
                 topPendingBadge.setVisibility(View.GONE);
             }
+        }
+        updateSyncBadge();
+    }
+
+    /** Show the green sync check on the top bar when the last sync succeeded. */
+    private void updateSyncBadge() {
+        if (topSync == null) return;
+        SyncStatus.refresh(this);
+        boolean ok = SyncStatus.hasSuccess() && user != null && user.isAdmin();
+        topSync.setVisibility(ok ? View.VISIBLE : View.GONE);
+        if (ok) {
+            String description = "Online sync OK — " + SyncStatus.label();
+            String message = SyncStatus.message();
+            if (message != null && message.length() > 0) description += ". " + message;
+            topSync.setContentDescription(description);
         }
     }
 
@@ -669,6 +704,11 @@ public class MainActivity extends Activity {
         if (user != null && user.canManage()) {
             addSideNavItem(panel, "L", "Order log", false, -1, new Runnable() {
                 @Override public void run() { OrderLogDialog.show(MainActivity.this, repo, shop, user); }
+            });
+        }
+        if (user != null && user.isAdmin()) {
+            addSideNavItem(panel, "\u21BB", "Upgrade", false, -1, new Runnable() {
+                @Override public void run() { openUpgrade(true); }
             });
         }
         addSideNavItem(panel, "\u2699", "Shop settings", false, -1, new Runnable() {
@@ -1366,6 +1406,20 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void openUpgrade(boolean closeOpenDrawer) {
+        if (closeOpenDrawer) closeDrawer();
+        if (user == null || !user.isAdmin()) {
+            Ui.toast(this, "Only an Administrator can sync to the online database.");
+            return;
+        }
+        SyncDialog.show(this, repo, shop, user, new Runnable() {
+            @Override public void run() {
+                updateSyncBadge();
+                refreshTop();
+            }
+        });
+    }
+
     // ---------------------------------------------------------------- drawer ---
 
     private void openDrawer() {
@@ -1428,6 +1482,11 @@ public class MainActivity extends Activity {
         if (user != null && user.canManage()) {
             addNav(panel, "L", "Order log", false, -1, new Runnable() {
                 @Override public void run() { closeDrawer(); OrderLogDialog.show(MainActivity.this, repo, shop, user); }
+            });
+        }
+        if (user != null && user.isAdmin()) {
+            addNav(panel, "\u21BB", "Upgrade", false, -1, new Runnable() {
+                @Override public void run() { closeDrawer(); openUpgrade(false); }
             });
         }
         addNav(panel, "\u2699", "Shop settings", false, -1, new Runnable() {
@@ -1536,6 +1595,25 @@ public class MainActivity extends Activity {
         startActivityForResult(intent, REQ_FOLDER);
     }
 
+    void pickSyncSettings(SyncFileConsumer consumer) {
+        pendingSyncFile = consumer;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(intent, REQ_SYNC_SETTINGS_OPEN);
+    }
+
+    void createSyncDocument(String filename, String mime, SyncFileConsumer consumer) {
+        pendingSyncFile = consumer;
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(mime == null || mime.length() == 0 ? "application/octet-stream" : mime);
+        intent.putExtra(Intent.EXTRA_TITLE, filename);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        startActivityForResult(intent, REQ_SYNC_DOCUMENT);
+    }
+
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_SCAN) {
@@ -1559,6 +1637,14 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_PRODUCT_IMAGE) {
             ProductImageConsumer consumer = pendingProductImage;
             pendingProductImage = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && consumer != null) {
+                consumer.accept(data.getData());
+            }
+            return;
+        }
+        if (requestCode == REQ_SYNC_SETTINGS_OPEN || requestCode == REQ_SYNC_DOCUMENT) {
+            SyncFileConsumer consumer = pendingSyncFile;
+            pendingSyncFile = null;
             if (resultCode == RESULT_OK && data != null && data.getData() != null && consumer != null) {
                 consumer.accept(data.getData());
             }

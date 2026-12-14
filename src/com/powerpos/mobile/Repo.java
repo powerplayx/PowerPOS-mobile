@@ -182,6 +182,7 @@ class Repo {
                 cat.name = str(c, "name");
                 cat.slug = str(c, "slug");
                 cat.color = str(c, "color");
+                cat.sortOrder = (int) num(c, "sort_order");
                 cat.productCount = (int) num(c, "product_count");
                 list.add(cat);
             }
@@ -203,6 +204,7 @@ class Repo {
                 cat.name = str(c, "name");
                 cat.slug = str(c, "slug");
                 cat.color = str(c, "color");
+                cat.sortOrder = (int) num(c, "sort_order");
                 return cat;
             }
         } finally {
@@ -222,6 +224,7 @@ class Repo {
         cat.name = clean;
         cat.slug = slug;
         cat.color = v.getAsString("color");
+        cat.sortOrder = order;
         return cat;
     }
 
@@ -229,7 +232,10 @@ class Repo {
 
     List<Product> getProducts(long shopId) {
         List<Product> list = new ArrayList<Product>();
-        Cursor c = db.rawQuery("SELECT * FROM products WHERE shop_id = ? AND active = 1 ORDER BY description COLLATE NOCASE",
+        Cursor c = db.rawQuery(
+                "SELECT p.*, COALESCE(c.name, '') AS category_name FROM products p " +
+                "LEFT JOIN categories c ON c.id = p.category_id " +
+                "WHERE p.shop_id = ? AND p.active = 1 ORDER BY p.description COLLATE NOCASE",
                 new String[] { String.valueOf(shopId) });
         try {
             while (c.moveToNext()) list.add(mapProduct(c));
@@ -240,7 +246,10 @@ class Repo {
     }
 
     Product getProduct(long id) {
-        Cursor c = db.rawQuery("SELECT * FROM products WHERE id = ?", new String[] { String.valueOf(id) });
+        Cursor c = db.rawQuery(
+                "SELECT p.*, COALESCE(c.name, '') AS category_name FROM products p " +
+                "LEFT JOIN categories c ON c.id = p.category_id WHERE p.id = ?",
+                new String[] { String.valueOf(id) });
         try {
             return c.moveToFirst() ? mapProduct(c) : null;
         } finally {
@@ -258,11 +267,65 @@ class Repo {
             cat.name = str(c, "name");
             cat.slug = str(c, "slug");
             cat.color = str(c, "color");
+            cat.sortOrder = (int) num(c, "sort_order");
             cat.productCount = (int) num(c, "product_count");
             return cat;
         } finally {
             c.close();
         }
+    }
+
+    /** Every sale with its lines, for the online sync (same shape as the desktop export). */
+    List<SaleExport> getSalesForSync(long shopId) {
+        List<SaleExport> sales = new ArrayList<SaleExport>();
+        Map<Long, SaleExport> byId = new HashMap<Long, SaleExport>();
+        Cursor c = db.rawQuery(
+                "SELECT s.*, COALESCE(u.full_name, '') AS cashier_name FROM sales s " +
+                "LEFT JOIN users u ON u.id = s.user_id WHERE s.shop_id = ? ORDER BY s.id",
+                new String[] { String.valueOf(shopId) });
+        try {
+            while (c.moveToNext()) {
+                SaleExport sale = new SaleExport();
+                sale.receiptNo = str(c, "receipt_no");
+                sale.createdAt = str(c, "created_at");
+                sale.priceTier = (int) num(c, "price_tier");
+                sale.subtotal = num(c, "subtotal");
+                sale.discount = num(c, "discount");
+                sale.serviceCharge = num(c, "service_charge");
+                sale.vatAmount = num(c, "vat_amount");
+                sale.total = num(c, "total");
+                sale.paid = num(c, "paid");
+                sale.change = num(c, "change_amount");
+                sale.paymentMethod = str(c, "payment_method");
+                sale.note = str(c, "note");
+                sale.cashierName = str(c, "cashier_name");
+                sales.add(sale);
+                byId.put(c.getLong(c.getColumnIndexOrThrow("id")), sale);
+            }
+        } finally {
+            c.close();
+        }
+        Cursor lines = db.rawQuery(
+                "SELECT si.sale_id, si.barcode, si.description, si.unit, si.qty, si.unit_price, si.line_total " +
+                "FROM sale_items si JOIN sales s ON s.id = si.sale_id WHERE s.shop_id = ? ORDER BY si.sale_id, si.id",
+                new String[] { String.valueOf(shopId) });
+        try {
+            while (lines.moveToNext()) {
+                SaleExport sale = byId.get(lines.getLong(lines.getColumnIndexOrThrow("sale_id")));
+                if (sale == null) continue;
+                SaleLineExport line = new SaleLineExport();
+                line.barcode = str(lines, "barcode");
+                line.description = str(lines, "description");
+                line.unit = str(lines, "unit");
+                line.qty = num(lines, "qty");
+                line.unitPrice = num(lines, "unit_price");
+                line.lineTotal = num(lines, "line_total");
+                sale.lines.add(line);
+            }
+        } finally {
+            lines.close();
+        }
+        return sales;
     }
 
     Category saveCategory(long shopId, long categoryId, String name, String color) {
@@ -1305,6 +1368,9 @@ class Repo {
         p.cost = num(c, "cost");
         p.imagePath = str(c, "image_path");
         p.imageFilename = str(c, "image_filename");
+        p.categoryName = str(c, "category_name");
+        int activeIndex = c.getColumnIndex("active");
+        p.active = activeIndex < 0 || c.isNull(activeIndex) || c.getInt(activeIndex) != 0;
         return p;
     }
 
