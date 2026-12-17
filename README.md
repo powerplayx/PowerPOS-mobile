@@ -2,9 +2,9 @@
 
 A native Android, fully offline point-of-sale app for the PowerPOS demo shop. It uses Java (no cross-platform wrapper, no web view), Android SQLite, and the same product-photo filename convention as the PHP and Windows apps.
 
-**APK:** [PowerPOS-mobile-1.0.38.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
-**Version:** 1.0.38 (versionCode 10038)
-**SHA-256:** `79618D6D5982FCE1075C28E8F78A81AF5D06BBEC709720D07C9F9437546520B5`
+**APK:** [PowerPOS-mobile-1.0.42.apk](https://github.com/powerplayx/PowerPOS-mobile/releases/latest) — Android 6.0+ (API 23), targets Android 14 (API 34).
+**Version:** 1.0.42 (versionCode 10042)
+**SHA-256:** `EB409A0B53BE31A4186A734B917E66E3E9859C113BF2EE257F541F67E0A17109`
 
 ## Install
 
@@ -45,7 +45,7 @@ The first launch creates the local SQLite database and seeds the demo menu (28 d
 - **Safe cancelling** — every Cancel button asks before discarding form changes, a held-order note, shop settings or a payment.
 - **Product management** — search products, add a manual product, edit price/stock/category, change or remove the product photo, or delete selected products.
 - **Category management** — add, rename and recolour categories; deleting a category moves products to Uncategorised and removes their stored photos.
-- **Reports** — daily/7-day/30-day/month summary with revenue, bills, items, average bill, payment mix, top products, daily totals and low stock.
+- **Reports** — daily/7-day/30-day/month summary or any custom **From date / To date** range, with revenue, bills, items and average bill, plus **sales by day of week** in colour-coded Monday-to-Sunday bars, **famous items** in a ring chart, and a **monthly comparison** with landscape bars for the last 12 months. Payment mix, top products, daily totals and low stock follow below.
 - **Customer pre-bill** — print the current order before payment from the order list or the top of Take payment; includes the uploaded shop logo, totals and PromptPay QR.
 - **Shop image / logo** — choose a PNG/JPG from Shop settings; the preview updates immediately and the image replaces the default mark on receipts and pre-bills.
 - **Receipt** — choose **80 mm thermal** or **A4 sheet** in the receipt window (remembered between receipts); the preview and print layout follow the choice. A4 uses an invoice layout with logo/shop header, receipt block, item table (qty, unit price, amount), totals, note, PromptPay QR and footer, and long bills continue on more pages. Both layouts support Android printing and a matching text copy; the PromptPay QR appears at the bottom for QR/transfer sales.
@@ -136,6 +136,9 @@ src/com/powerpos/mobile/
   A4ReceiptRenderer.java     A4 invoice layout with multi-page printing
   ReceiptPaperStyle.java     remembered 80 mm / A4 paper choice
   SalesDialog.java           day stats, recent sales, CSV
+  ReportsDialog.java         period filters, report cards and charts
+  ReportData.java            weekday, famous-item and month data helpers
+  ReportCharts.java          weekday bars, famous-item ring and monthly bars
   ImportDialog.java          multi-file and folder import
   SettingsDialog.java        shop settings
   OnlineSync.java            pp_* schema and upserts for MariaDB/PostgreSQL
@@ -150,6 +153,7 @@ src/com/powerpos/mobile/
 tests/MobileSelfTest.java    parser, demo ZIP and totals checks
 tests/SyncSelfTest.java      settings.sync, SQL quoting, filenames and ZIP checks
 tests/ReceiptSelfTest.java   80 mm and A4 receipt text copies
+tests/ReportSelfTest.java    weekday, famous-item and chart-label checks
 build-apk.ps1                reproducible APK build
 powerpos.keystore            debug signing key for updates
 ```

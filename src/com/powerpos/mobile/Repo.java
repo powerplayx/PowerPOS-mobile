@@ -557,6 +557,8 @@ class Repo {
         }
         report.items = scalar("SELECT COALESCE(SUM(si.qty),0) FROM sale_items si JOIN sales s ON s.id = si.sale_id " +
                 "WHERE s.shop_id = " + shopId + " AND s.status = 'completed' AND s.created_at >= '" + start + "' AND s.created_at < '" + end + "'");
+        report.productRevenue = scalar("SELECT COALESCE(SUM(si.line_total),0) FROM sale_items si JOIN sales s ON s.id = si.sale_id " +
+                "WHERE s.shop_id = " + shopId + " AND s.status = 'completed' AND s.created_at >= '" + start + "' AND s.created_at < '" + end + "'");
         report.productCount = countProducts(shopId);
         report.pendingCount = countPending(shopId);
         report.stockValue = scalar("SELECT COALESCE(SUM(qty * cost),0) FROM products WHERE shop_id = " + shopId + " AND active = 1");
@@ -602,6 +604,45 @@ class Repo {
             }
         } finally {
             c.close();
+        }
+        Calendar monthStart = Calendar.getInstance();
+        monthStart.set(Calendar.DAY_OF_MONTH, 1);
+        monthStart.set(Calendar.HOUR_OF_DAY, 0);
+        monthStart.set(Calendar.MINUTE, 0);
+        monthStart.set(Calendar.SECOND, 0);
+        monthStart.set(Calendar.MILLISECOND, 0);
+        monthStart.add(Calendar.MONTH, -11);
+        Calendar monthEnd = (Calendar) monthStart.clone();
+        monthEnd.add(Calendar.MONTH, 12);
+        SimpleDateFormat stamp = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
+        SimpleDateFormat monthKey = new SimpleDateFormat("yyyy-MM", Locale.US);
+        SimpleDateFormat monthLabel = new SimpleDateFormat("MMM yyyy", Locale.US);
+        Map<String, ReportMonth> monthly = new HashMap<String, ReportMonth>();
+        c = db.rawQuery("SELECT substr(created_at,1,7) AS sale_month, COUNT(*) AS bills, COALESCE(SUM(total),0) AS total " +
+                "FROM sales WHERE shop_id = ? AND status = 'completed' AND created_at >= ? AND created_at < ? " +
+                "GROUP BY sale_month ORDER BY sale_month ASC",
+                new String[] { String.valueOf(shopId), stamp.format(monthStart.getTime()), stamp.format(monthEnd.getTime()) });
+        try {
+            while (c.moveToNext()) {
+                ReportMonth month = new ReportMonth();
+                month.month = str(c, "sale_month");
+                month.bills = (int) num(c, "bills");
+                month.total = num(c, "total");
+                monthly.put(month.month, month);
+            }
+        } finally {
+            c.close();
+        }
+        for (int i = 0; i < 12; i++) {
+            Calendar month = (Calendar) monthStart.clone();
+            month.add(Calendar.MONTH, i);
+            String key = monthKey.format(month.getTime());
+            ReportMonth row = monthly.get(key);
+            if (row == null) row = new ReportMonth();
+            row.month = key;
+            row.label = monthLabel.format(month.getTime());
+            row.current = i == 11;
+            report.months.add(row);
         }
         c = db.rawQuery("SELECT description, unit, qty, low_stock_level FROM products WHERE shop_id = ? AND active = 1 " +
                 "AND qty <= low_stock_level ORDER BY qty ASC, description COLLATE NOCASE ASC LIMIT 20",
@@ -1592,4 +1633,3 @@ class Repo {
         }
     }
 }
-

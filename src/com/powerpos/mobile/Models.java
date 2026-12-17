@@ -114,6 +114,14 @@ class ReportDay {
     double total;
 }
 
+class ReportMonth {
+    String month = "";
+    String label = "";
+    int bills;
+    double total;
+    boolean current;
+}
+
 class ReportLowStock {
     String description = "";
     String unit = "";
@@ -133,11 +141,13 @@ class ShopReport {
     double total;
     double averageBill;
     double stockValue;
+    double productRevenue;
     int productCount;
     int pendingCount;
     final List<ReportPayment> payments = new ArrayList<ReportPayment>();
     final List<ReportProduct> topProducts = new ArrayList<ReportProduct>();
     final List<ReportDay> days = new ArrayList<ReportDay>();
+    final List<ReportMonth> months = new ArrayList<ReportMonth>();
     final List<ReportLowStock> lowStock = new ArrayList<ReportLowStock>();
 }
 
